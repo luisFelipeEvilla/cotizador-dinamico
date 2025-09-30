@@ -2,13 +2,10 @@
 
 import { useState, useMemo } from "react";
 import { Search, Filter, ShoppingCart } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -16,9 +13,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCart } from "@/contexts/cart-context";
-import { Product, ProductVariant } from "@/lib/types";
 import { useProductsQuery, useCategoriesQuery } from "@/hooks/use-products-query";
+import { ProductCard } from "@/components/product-card";
 
 const sortOptions = [
   { value: "name-asc", label: "Nombre A-Z" },
@@ -32,7 +28,6 @@ export default function ProductsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
-  const { addItem, getItemQuantity } = useCart();
 
   // Parámetros para la query
   const queryParams = useMemo(() => ({
@@ -60,42 +55,10 @@ export default function ProductsPage() {
   const products = productsData?.products || [];
   const categories = categoriesData?.categories || [];
 
-  const getMinPrice = (variants: ProductVariant[]) => {
-    return Math.min(...variants.map(v => v.price));
-  };
-
-  const getPriceRange = (variants: ProductVariant[]) => {
-    const prices = variants.map((variant) => variant.price);
-    const min = Math.min(...prices);
-    const max = Math.max(...prices);
-    return min === max ? `$${min.toFixed(2)}` : `$${min.toFixed(2)} - $${max.toFixed(2)}`;
-  };
-
   const getCategoryLabel = (category: string) => {
     return categories.find((cat: any) => cat.name === category)?.name || category;
   };
 
-  const handleAddToCart = (product: Product, variantIndex: number) => {
-    const variant = product.variants[variantIndex];
-    if (variant && variant.isActive && variant.stock > 0) {
-      addItem({
-        productId: product._id,
-        variantIndex,
-        name: product.name,
-        sku: product.sku,
-        size: variant.size,
-        color: variant.color,
-        price: variant.price,
-        quantity: 1,
-        imageUrl: product.images?.[0] ? (typeof product.images[0] === 'string' ? product.images[0] : (product.images[0] as any).url) : undefined,
-        maxStock: variant.stock,
-      });
-    }
-  };
-
-  const getAvailableVariants = (variants: ProductVariant[]) => {
-    return variants.filter(variant => variant.isActive && variant.stock > 0);
-  };
 
   if (isLoading) {
     return (
@@ -208,115 +171,15 @@ export default function ProductsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {products.map((product) => {
-            const availableVariants = getAvailableVariants(product.variants);
-            const hasStock = availableVariants.length > 0;
-
-            return (
-              <Card key={product._id} className="group hover:shadow-lg transition-shadow">
-                <div className="relative aspect-square overflow-hidden rounded-t-lg">
-                  {product.images && product.images.length > 0 ? (
-                    <Image
-                      src={typeof product.images[0] === 'string' ? product.images[0] : (product.images[0] as any).url}
-                      alt={product.name}
-                      fill
-                      className="object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="h-full w-full bg-muted flex items-center justify-center">
-                      <span className="text-muted-foreground">Sin imagen</span>
-                    </div>
-                  )}
-                  
-                  {!hasStock && (
-                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                      <Badge variant="secondary" className="text-sm">
-                        Sin Stock
-                      </Badge>
-                    </div>
-                  )}
-                </div>
-
-                <CardContent className="p-4 space-y-3">
-                  <div className="space-y-1">
-                    <Badge variant="secondary" className="text-xs">
-                      {getCategoryLabel(product.category)}
-                    </Badge>
-                    <h3 className="font-semibold text-lg line-clamp-2">
-                      {product.name}
-                    </h3>
-                    {product.description && (
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {product.description}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-1">
-                      <p className="text-2xl font-bold text-primary">
-                        {getPriceRange(product.variants)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        SKU: {product.sku}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    {availableVariants.length > 0 ? (
-                      <div className="space-y-2">
-                        {availableVariants.slice(0, 3).map((variant, index) => {
-                          const variantIndex = product.variants.findIndex(v => v === variant);
-                          const quantityInCart = getItemQuantity(product._id, variantIndex);
-                          
-                          return (
-                            <div key={index} className="flex items-center justify-between text-sm">
-                              <div className="flex items-center gap-2">
-                                {variant.size && (
-                                  <Badge variant="outline" className="text-xs">
-                                    {variant.size}
-                                  </Badge>
-                                )}
-                                {variant.color && (
-                                  <Badge variant="outline" className="text-xs">
-                                    {variant.color}
-                                  </Badge>
-                                )}
-                                <span className="font-medium">${variant.price.toFixed(2)}</span>
-                              </div>
-                              
-                              <Button
-                                size="sm"
-                                onClick={() => handleAddToCart(product, variantIndex)}
-                                disabled={quantityInCart >= variant.stock}
-                                className="h-8 px-3"
-                              >
-                                <ShoppingCart className="h-3 w-3 mr-1" />
-                                {quantityInCart > 0 ? `${quantityInCart}` : 'Agregar'}
-                              </Button>
-                            </div>
-                          );
-                        })}
-                        
-                        {availableVariants.length > 3 && (
-                          <Link href={`/products/${product._id}`}>
-                            <Button variant="outline" size="sm" className="w-full">
-                              Ver más opciones
-                            </Button>
-                          </Link>
-                        )}
-                      </div>
-                    ) : (
-                      <Button disabled className="w-full">
-                        Sin Stock
-                      </Button>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
+          {products.map((product) => (
+            <ProductCard
+              key={product._id}
+              product={product}
+              getCategoryLabel={getCategoryLabel}
+              showQuickAdd={true}
+              maxVariants={3}
+            />
+          ))}
         </div>
       )}
     </div>

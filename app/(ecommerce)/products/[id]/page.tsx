@@ -1,101 +1,131 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useParams } from "next/navigation";
-import { ArrowLeft, ShoppingCart, Star, Package, Truck, Shield } from "lucide-react";
-import Image from "next/image";
+import { useState } from "react";
+import { useRouter, useParams } from "next/navigation";
+import {
+  ArrowLeft,
+  ShoppingCart,
+  Star,
+  Heart,
+  Share2,
+  Minus,
+  Plus,
+} from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2 } from "lucide-react";
+import { ProductImageGallery } from "@/components/product-image-gallery";
 import { useCart } from "@/contexts/cart-context";
 import { Product, ProductVariant } from "@/lib/types";
+import { useProductQuery, useProductsQuery } from "@/hooks/use-products-query";
 import { useActiveCategories } from "@/hooks/use-categories";
 
-export default function ProductDetailPage() {
+export default function ProductDetailsPage() {
+  const router = useRouter();
   const params = useParams();
   const productId = params.id as string;
-  const [product, setProduct] = useState<Product | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [selectedVariant, setSelectedVariant] = useState<number>(0);
-  const [quantity, setQuantity] = useState(1);
   const { addItem, getItemQuantity } = useCart();
   const { categories } = useActiveCategories();
 
-  useEffect(() => {
-    if (productId) {
-      fetchProduct();
-    }
-  }, [productId]);
+  const [selectedVariant, setSelectedVariant] = useState<number>(0);
+  const [quantity, setQuantity] = useState(1);
+  const [isFavorited, setIsFavorited] = useState(false);
 
-  const fetchProduct = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch(`/api/products/${productId}`);
-      const data = await response.json();
-      setProduct(data.product);
-    } catch (error) {
-      console.error("Error fetching product:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Query para obtener el producto específico
+  const { data: productData, isLoading, error } = useProductQuery(productId);
 
-  const handleAddToCart = () => {
-    if (product && product.variants[selectedVariant]) {
-      const variant = product.variants[selectedVariant];
-      if (variant.isActive && variant.stock > 0) {
-        addItem({
-          productId: product._id,
-          variantIndex: selectedVariant,
-          name: product.name,
-          sku: product.sku,
-          size: variant.size,
-          color: variant.color,
-          price: variant.price,
-          quantity,
-          imageUrl: product.images?.[0],
-          maxStock: variant.stock,
-        });
-      }
-    }
-  };
-
-  const getAvailableVariants = (variants: ProductVariant[]) => {
-    return variants.filter(variant => variant.isActive && variant.stock > 0);
-  };
+  const product = productData;
 
   const getCategoryLabel = (category: string) => {
     return categories.find((cat) => cat.name === category)?.name || category;
   };
 
-  if (loading) {
+  const getAvailableVariants = (variants: ProductVariant[]) => {
+    return variants.filter((variant) => variant.isActive && variant.stock > 0);
+  };
+
+  const getMinPrice = (variants: ProductVariant[]) => {
+    return Math.min(...variants.map((v) => v.price));
+  };
+
+  const getMaxPrice = (variants: ProductVariant[]) => {
+    return Math.max(...variants.map((v) => v.price));
+  };
+
+  const getPriceRange = (variants: ProductVariant[]) => {
+    const min = getMinPrice(variants);
+    const max = getMaxPrice(variants);
+    return min === max
+      ? `$${min.toFixed(2)}`
+      : `$${min.toFixed(2)} - $${max.toFixed(2)}`;
+  };
+
+  const handleAddToCart = () => {
+    if (!product) return;
+
+    const variant = product.variants[selectedVariant];
+    if (variant && variant.isActive && variant.stock > 0) {
+      addItem({
+        productId: product._id,
+        variantIndex: selectedVariant,
+        name: product.name,
+        sku: product.sku,
+        size: variant.size,
+        color: variant.color,
+        price: variant.price,
+        quantity,
+        imageUrl: product.images?.[0]
+          ? typeof product.images[0] === "string"
+            ? product.images[0]
+            : (product.images[0] as any).url
+          : undefined,
+        maxStock: variant.stock,
+      });
+    }
+  };
+
+  const handleQuantityChange = (newQuantity: number) => {
+    if (newQuantity >= 1 && product) {
+      const variant = product.variants[selectedVariant];
+      if (variant && newQuantity <= variant.stock) {
+        setQuantity(newQuantity);
+      }
+    }
+  };
+
+  if (isLoading) {
     return (
       <div className="container mx-auto py-8">
-        <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        <div className="flex items-center justify-center h-64">
+          <div className="flex items-center gap-2">
+            <Loader2 className="h-6 w-6 animate-spin" />
+            <span>Cargando producto...</span>
+          </div>
         </div>
       </div>
     );
   }
 
-  if (!product) {
+  if (error || !product) {
     return (
       <div className="container mx-auto py-8">
-        <div className="text-center">
-          <Package className="h-24 w-24 mx-auto text-muted-foreground mb-4" />
-          <h1 className="text-2xl font-bold mb-2">Producto no encontrado</h1>
-          <p className="text-muted-foreground mb-6">
-            El producto que buscas no existe o ha sido eliminado
-          </p>
-          <Link href="/products">
-            <Button>
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Volver a Productos
-            </Button>
-          </Link>
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" onClick={() => router.back()} className="p-2">
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <Alert variant="destructive">
+            <AlertDescription>
+              {error instanceof Error
+                ? error.message
+                : "Producto no encontrado"}
+            </AlertDescription>
+          </Alert>
         </div>
       </div>
     );
@@ -106,207 +136,256 @@ export default function ProductDetailPage() {
   const quantityInCart = getItemQuantity(product._id, selectedVariant);
 
   return (
-    <div className="container mx-auto py-8">
-      <div className="max-w-6xl mx-auto">
+    <div className="min-h-screen bg-gray-50">
+      <div className="container mx-auto py-6 px-4">
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
-          <Link href="/products" className="hover:text-primary">
+        <nav className="flex items-center gap-2 mb-8 text-sm">
+          <Button 
+            variant="ghost" 
+            onClick={() => router.back()} 
+            className="p-2 hover:bg-gray-100 rounded-full"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <span className="text-gray-400">/</span>
+          <Link
+            href="/products"
+            className="text-gray-600 hover:text-gray-900 transition-colors"
+          >
             Productos
           </Link>
-          <span>/</span>
-          <span>{product.name}</span>
-        </div>
+          <span className="text-gray-400">/</span>
+          <span className="font-medium text-gray-900 truncate max-w-xs">
+            {product.name}
+          </span>
+        </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Imágenes del producto */}
-          <div className="space-y-4">
-            <div className="aspect-square relative overflow-hidden rounded-lg border">
+        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-0">
+            {/* Galería de imágenes */}
+            <div className="relative">
               {product.images && product.images.length > 0 ? (
-                <Image
-                  src={product.images[0]}
-                  alt={product.name}
-                  fill
-                  className="object-cover"
-                />
+                <div className="aspect-square relative bg-gray-100">
+                  <Image
+                    src={typeof product.images[0] === 'string' ? product.images[0] : (product.images[0] as any).url}
+                    alt={product.name}
+                    fill
+                    className="object-cover"
+                    priority
+                  />
+                </div>
               ) : (
-                <div className="h-full w-full bg-muted flex items-center justify-center">
-                  <span className="text-muted-foreground">Sin imagen</span>
+                <div className="aspect-square bg-gray-100 flex items-center justify-center">
+                  <div className="text-center">
+                    <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <span className="text-gray-400 text-2xl">📷</span>
+                    </div>
+                    <span className="text-gray-500 text-lg">Sin imagen disponible</span>
+                  </div>
+                </div>
+              )}
+              
+              {/* Indicador de múltiples imágenes */}
+              {product.images && product.images.length > 1 && (
+                <div className="absolute top-4 right-4 bg-black/50 text-white px-2 py-1 rounded-full text-xs">
+                  {product.images.length} fotos
                 </div>
               )}
             </div>
 
-            {/* Galería de imágenes adicionales */}
-            {product.images && product.images.length > 1 && (
-              <div className="grid grid-cols-4 gap-2">
-                {product.images.slice(1, 5).map((image, index) => (
-                  <div key={index} className="aspect-square relative overflow-hidden rounded border">
-                    <Image
-                      src={image}
-                      alt={`${product.name} ${index + 2}`}
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Información del producto */}
-          <div className="space-y-6">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Badge variant="secondary">
-                  {getCategoryLabel(product.category)}
-                </Badge>
-                {product.brand && (
-                  <Badge variant="outline">
-                    {product.brand}
+            {/* Información del producto */}
+            <div className="p-8 space-y-8">
+              {/* Header del producto */}
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Badge variant="secondary" className="px-3 py-1 text-xs font-medium">
+                    {getCategoryLabel(product.category)}
                   </Badge>
+                  {product.brand && (
+                    <Badge variant="outline" className="px-3 py-1 text-xs font-medium">
+                      {product.brand}
+                    </Badge>
+                  )}
+                </div>
+                <h1 className="text-4xl font-bold text-gray-900 mb-3 leading-tight">
+                  {product.name}
+                </h1>
+                <p className="text-gray-500 text-sm">SKU: {product.sku}</p>
+              </div>
+
+              {/* Precio */}
+              <div className="space-y-3">
+                <div className="flex items-baseline gap-3">
+                  <span className="text-4xl font-bold text-gray-900">
+                    ${currentVariant?.price.toFixed(2) || getMinPrice(product.variants).toFixed(2)}
+                  </span>
+                  {getMinPrice(product.variants) !== getMaxPrice(product.variants) && (
+                    <span className="text-xl text-gray-400 line-through">
+                      ${getMaxPrice(product.variants).toFixed(2)}
+                    </span>
+                  )}
+                </div>
+                {getMinPrice(product.variants) !== getMaxPrice(product.variants) && (
+                  <p className="text-sm text-gray-600">
+                    Precio desde ${getMinPrice(product.variants).toFixed(2)} hasta ${getMaxPrice(product.variants).toFixed(2)}
+                  </p>
                 )}
               </div>
-              
-              <h1 className="text-3xl font-bold mb-2">{product.name}</h1>
-              <p className="text-sm text-muted-foreground mb-4">
-                SKU: {product.sku}
-              </p>
-              
+
+              {/* Descripción */}
               {product.description && (
-                <p className="text-muted-foreground mb-4">
-                  {product.description}
-                </p>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Descripción</h3>
+                  <p className="text-gray-600 leading-relaxed">
+                    {product.description}
+                  </p>
+                </div>
               )}
-            </div>
 
-            <Separator />
-
-            {/* Variantes disponibles */}
-            {availableVariants.length > 0 ? (
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold">Opciones disponibles</h3>
-                
-                <div className="space-y-3">
-                  {availableVariants.map((variant, index) => {
-                    const variantIndex = product.variants.findIndex(v => v === variant);
-                    const isSelected = variantIndex === selectedVariant;
-                    
-                    return (
-                      <Card 
-                        key={index} 
-                        className={`cursor-pointer transition-colors ${
-                          isSelected ? 'ring-2 ring-primary' : 'hover:bg-muted/50'
-                        }`}
-                        onClick={() => setSelectedVariant(variantIndex)}
-                      >
-                        <CardContent className="p-4">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
+              {/* Variantes */}
+              {availableVariants.length > 0 && (
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Opciones disponibles</h3>
+                  <div className="grid grid-cols-2 gap-3">
+                    {availableVariants.map((variant, index) => {
+                      const variantIndex = product.variants.findIndex(
+                        (v) => v === variant
+                      );
+                      const isSelected = selectedVariant === variantIndex;
+                      return (
+                        <button
+                          key={index}
+                          onClick={() => setSelectedVariant(variantIndex)}
+                          className={`p-4 border-2 rounded-xl transition-all duration-200 ${
+                            isSelected
+                              ? 'border-blue-500 bg-blue-50 shadow-md'
+                              : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center gap-2">
                               {variant.size && (
-                                <Badge variant="outline">
-                                  Talla: {variant.size}
+                                <Badge variant="secondary" className="text-xs px-2 py-1">
+                                  {variant.size}
                                 </Badge>
                               )}
                               {variant.color && (
-                                <Badge variant="outline">
-                                  Color: {variant.color}
+                                <Badge variant="outline" className="text-xs px-2 py-1">
+                                  {variant.color}
                                 </Badge>
                               )}
-                              <span className="font-semibold text-lg">
-                                ${variant.price.toFixed(2)}
-                              </span>
                             </div>
-                            
-                            <div className="text-sm text-muted-foreground">
-                              Stock: {variant.stock}
-                            </div>
+                            <span className="text-lg font-bold text-gray-900">
+                              ${variant.price.toFixed(2)}
+                            </span>
                           </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
+                          <div className="text-xs text-gray-500 text-center">
+                            {variant.stock} disponibles
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Cantidad y agregar al carrito */}
+              <div className="space-y-6">
+                <div className="flex items-center gap-6">
+                  <div className="flex items-center border border-gray-300 rounded-lg">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleQuantityChange(quantity - 1)}
+                      disabled={quantity <= 1}
+                      className="h-12 w-12 hover:bg-gray-100"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </Button>
+                    <span className="w-16 text-center font-semibold text-lg">{quantity}</span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleQuantityChange(quantity + 1)}
+                      disabled={!currentVariant || quantity >= currentVariant.stock}
+                      className="h-12 w-12 hover:bg-gray-100"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <div className="text-sm text-gray-600">
+                    <span className="font-medium">
+                      {currentVariant ? `${currentVariant.stock}` : "0"} disponibles
+                    </span>
+                  </div>
                 </div>
 
-                {/* Selector de cantidad y botón de agregar */}
-                <div className="space-y-4">
-                  <div className="flex items-center gap-4">
-                    <label className="text-sm font-medium">Cantidad:</label>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                        disabled={quantity <= 1}
-                      >
-                        -
-                      </Button>
-                      <span className="w-12 text-center">{quantity}</span>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setQuantity(Math.min(currentVariant?.stock || 1, quantity + 1))}
-                        disabled={quantity >= (currentVariant?.stock || 1)}
-                      >
-                        +
-                      </Button>
-                    </div>
-                  </div>
-
+                <div className="flex gap-3">
                   <Button
                     onClick={handleAddToCart}
                     disabled={!currentVariant || currentVariant.stock === 0}
-                    className="w-full"
-                    size="lg"
+                    className="flex-1 h-14 text-lg font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-200"
                   >
                     <ShoppingCart className="h-5 w-5 mr-2" />
-                    {quantityInCart > 0 
-                      ? `Agregar al carrito (${quantityInCart} en carrito)`
-                      : 'Agregar al carrito'
-                    }
+                    {quantityInCart > 0
+                      ? `Agregado (${quantityInCart})`
+                      : "Agregar al carrito"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setIsFavorited(!isFavorited)}
+                    className="h-14 w-14 border-2 hover:bg-gray-50 rounded-xl"
+                  >
+                    <Heart
+                      className={`h-5 w-5 ${
+                        isFavorited ? "fill-red-500 text-red-500" : "text-gray-600"
+                      }`}
+                    />
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="icon" 
+                    className="h-14 w-14 border-2 hover:bg-gray-50 rounded-xl"
+                  >
+                    <Share2 className="h-5 w-5 text-gray-600" />
                   </Button>
                 </div>
               </div>
-            ) : (
-              <div className="text-center py-8">
-                <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <p className="text-muted-foreground">Este producto no tiene variantes disponibles</p>
-              </div>
-            )}
 
-            <Separator />
+              {/* Información adicional */}
+              <div className="pt-8 border-t border-gray-200 space-y-6">
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <span className="text-sm text-gray-500 block mb-1">Disponibilidad</span>
+                    <p className="font-semibold text-gray-900">
+                      {availableVariants.length > 0 ? "En stock" : "Sin stock"}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-sm text-gray-500 block mb-1">Categoría</span>
+                    <p className="font-semibold text-gray-900">
+                      {getCategoryLabel(product.category)}
+                    </p>
+                  </div>
+                </div>
 
-            {/* Características del producto */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Características</h3>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="flex items-center gap-2 text-sm">
-                  <Truck className="h-4 w-4 text-primary" />
-                  <span>Envío gratis</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  <Shield className="h-4 w-4 text-primary" />
-                  <span>Garantía</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  <Star className="h-4 w-4 text-primary" />
-                  <span>Calidad premium</span>
-                </div>
+                {product.tags && product.tags.length > 0 && (
+                  <div>
+                    <span className="text-sm text-gray-500 block mb-3">
+                      Etiquetas
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {product.tags.map((tag) => (
+                        <Badge key={tag} variant="outline" className="text-xs px-3 py-1">
+                          {tag}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-
-            {/* Tags */}
-            {product.tags && product.tags.length > 0 && (
-              <div className="space-y-2">
-                <h4 className="text-sm font-medium">Etiquetas:</h4>
-                <div className="flex flex-wrap gap-2">
-                  {product.tags.map((tag, index) => (
-                    <Badge key={index} variant="secondary" className="text-xs">
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>
