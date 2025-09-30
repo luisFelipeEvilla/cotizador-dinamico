@@ -16,7 +16,10 @@ export async function GET(request: NextRequest) {
 
     const query: any = {};
     
-    if (category) query.category = category;
+    if (category) {
+      // Buscar por nombre de categoría (como se almacena actualmente)
+      query.category = category;
+    }
     if (isActive !== null) query.isActive = isActive === 'true';
     if (search) {
       query.$or = [

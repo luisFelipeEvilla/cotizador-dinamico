@@ -16,7 +16,7 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-
+import { useActiveCategories } from "@/hooks/use-categories";
 interface DashboardStats {
   totalProducts: number;
   activeProducts: number;
@@ -31,15 +31,6 @@ interface DashboardStats {
   }>;
 }
 
-const categories = [
-  { value: "camisetas", label: "Camisetas", color: "bg-blue-100 text-blue-800" },
-  { value: "pantalones", label: "Pantalones", color: "bg-green-100 text-green-800" },
-  { value: "zapatos", label: "Zapatos", color: "bg-purple-100 text-purple-800" },
-  { value: "accesorios", label: "Accesorios", color: "bg-yellow-100 text-yellow-800" },
-  { value: "sudaderas", label: "Sudaderas", color: "bg-red-100 text-red-800" },
-  { value: "chaquetas", label: "Chaquetas", color: "bg-indigo-100 text-indigo-800" },
-  { value: "otros", label: "Otros", color: "bg-gray-100 text-gray-800" },
-];
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<DashboardStats>({
@@ -49,7 +40,7 @@ export default function AdminDashboard() {
     recentProducts: [],
   });
   const [loading, setLoading] = useState(true);
-
+  const { categories, loading: categoriesLoading } = useActiveCategories();
   useEffect(() => {
     fetchDashboardData();
   }, []);
@@ -86,11 +77,11 @@ export default function AdminDashboard() {
   };
 
   const getCategoryLabel = (category: string) => {
-    return categories.find((cat) => cat.value === category)?.label || category;
+    return categories.find((cat) => cat.slug === category)?.name || category;
   };
 
   const getCategoryColor = (category: string) => {
-    return categories.find((cat) => cat.value === category)?.color || "bg-gray-100 text-gray-800";
+    return categories.find((cat) => cat.slug === category)?.image || "bg-gray-100 text-gray-800";
   };
 
   if (loading) {

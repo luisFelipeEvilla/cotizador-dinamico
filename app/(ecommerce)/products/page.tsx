@@ -18,17 +18,7 @@ import {
 } from "@/components/ui/select";
 import { useCart } from "@/contexts/cart-context";
 import { Product, ProductVariant } from "@/lib/types";
-
-const categories = [
-  { value: "all", label: "Todas las categorías" },
-  { value: "camisetas", label: "Camisetas" },
-  { value: "pantalones", label: "Pantalones" },
-  { value: "zapatos", label: "Zapatos" },
-  { value: "accesorios", label: "Accesorios" },
-  { value: "sudaderas", label: "Sudaderas" },
-  { value: "chaquetas", label: "Chaquetas" },
-  { value: "otros", label: "Otros" },
-];
+import { useActiveCategories } from "@/hooks/use-categories";
 
 const sortOptions = [
   { value: "name-asc", label: "Nombre A-Z" },
@@ -45,6 +35,7 @@ export default function ProductsPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const { addItem, getItemQuantity } = useCart();
+  const { categories, loading: categoriesLoading } = useActiveCategories();
 
   useEffect(() => {
     fetchProducts();
@@ -104,7 +95,7 @@ export default function ProductsPage() {
   };
 
   const getCategoryLabel = (category: string) => {
-    return categories.find((cat) => cat.value === category)?.label || category;
+    return categories.find((cat) => cat.name === category)?.name || category;
   };
 
   const handleAddToCart = (product: Product, variantIndex: number) => {
@@ -173,11 +164,18 @@ export default function ProductsPage() {
                 <SelectValue placeholder="Categoría" />
               </SelectTrigger>
               <SelectContent>
-                {categories.map((category) => (
-                  <SelectItem key={category.value} value={category.value}>
-                    {category.label}
+                <SelectItem value="all">Todas las categorías</SelectItem>
+                {categoriesLoading ? (
+                  <SelectItem value="loading" disabled>
+                    Cargando categorías...
                   </SelectItem>
-                ))}
+                ) : (
+                  categories.map((category) => (
+                    <SelectItem key={category.slug} value={category.name}>
+                      {category.name}
+                    </SelectItem>
+                  ))
+                )}
               </SelectContent>
             </Select>
 

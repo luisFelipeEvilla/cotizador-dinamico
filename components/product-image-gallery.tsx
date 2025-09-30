@@ -7,14 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ChevronLeft, ChevronRight, X, ZoomIn } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-interface ProductImage {
-  id: string;
-  url: string;
-  key: string;
-  order: number;
-  isMain?: boolean;
-}
+import { ProductImage } from '@/lib/schemas';
 
 interface ProductImageGalleryProps {
   images: ProductImage[];

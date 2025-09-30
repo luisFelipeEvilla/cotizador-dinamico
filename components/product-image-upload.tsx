@@ -9,14 +9,7 @@ import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { X, Upload, Image as ImageIcon, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-interface ProductImage {
-  id: string;
-  url: string;
-  key: string;
-  order: number;
-  isMain?: boolean;
-}
+import { ProductImage } from '@/lib/schemas';
 
 interface ProductImageUploadProps {
   productId?: string;

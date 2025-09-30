@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { validateFile, generatePreviewUrl, revokePreviewUrl, DEFAULT_IMAGE_OPTIONS } from '@/lib/file-utils';
+import { api } from '@/lib/api-client';
 
 export interface UploadState {
   uploading: boolean;
@@ -149,16 +150,7 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await fetch(`/api/upload/product/${productId}`, {
-        method: 'POST',
-        body: formData,
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Error al subir imagen');
-      }
+      const result = await api.upload(`/upload/product/${productId}`, formData);
 
       setUploadState(prev => ({ ...prev, uploading: false, progress: 100 }));
       onSuccess?.(result);
@@ -180,16 +172,7 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await fetch(`/api/upload/user/${userId}`, {
-        method: 'POST',
-        body: formData,
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Error al subir avatar');
-      }
+      const result = await api.upload(`/upload/user/${userId}`, formData);
 
       setUploadState(prev => ({ ...prev, uploading: false, progress: 100 }));
       onSuccess?.(result);

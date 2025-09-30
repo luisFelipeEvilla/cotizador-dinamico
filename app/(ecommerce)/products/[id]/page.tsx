@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useCart } from "@/contexts/cart-context";
 import { Product, ProductVariant } from "@/lib/types";
+import { useActiveCategories } from "@/hooks/use-categories";
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -21,6 +22,7 @@ export default function ProductDetailPage() {
   const [selectedVariant, setSelectedVariant] = useState<number>(0);
   const [quantity, setQuantity] = useState(1);
   const { addItem, getItemQuantity } = useCart();
+  const { categories } = useActiveCategories();
 
   useEffect(() => {
     if (productId) {
@@ -66,16 +68,7 @@ export default function ProductDetailPage() {
   };
 
   const getCategoryLabel = (category: string) => {
-    const categories = [
-      { value: "camisetas", label: "Camisetas" },
-      { value: "pantalones", label: "Pantalones" },
-      { value: "zapatos", label: "Zapatos" },
-      { value: "accesorios", label: "Accesorios" },
-      { value: "sudaderas", label: "Sudaderas" },
-      { value: "chaquetas", label: "Chaquetas" },
-      { value: "otros", label: "Otros" },
-    ];
-    return categories.find((cat) => cat.value === category)?.label || category;
+    return categories.find((cat) => cat.name === category)?.name || category;
   };
 
   if (loading) {

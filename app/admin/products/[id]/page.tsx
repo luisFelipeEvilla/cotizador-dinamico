@@ -61,15 +61,6 @@ interface Product {
   updatedAt: string;
 }
 
-const categories = [
-  { value: "camisetas", label: "Camisetas" },
-  { value: "pantalones", label: "Pantalones" },
-  { value: "zapatos", label: "Zapatos" },
-  { value: "accesorios", label: "Accesorios" },
-  { value: "sudaderas", label: "Sudaderas" },
-  { value: "chaquetas", label: "Chaquetas" },
-  { value: "otros", label: "Otros" },
-];
 
 export default function ProductDetailsPage() {
   const router = useRouter();

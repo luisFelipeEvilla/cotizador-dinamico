@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Plus, Search, Filter, Edit, Trash2, Eye } from "lucide-react";
 import Link from "next/link";
 
@@ -34,6 +33,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useProductList } from "@/hooks/use-product-list";
+import { useProducts } from "@/hooks/use-products";
+import { useActiveCategories } from "@/hooks/use-categories";
 
 interface ProductVariant {
   size?: string;
@@ -58,63 +60,39 @@ interface Product {
   updatedAt: string;
 }
 
-const categories = [
-  { value: "camisetas", label: "Camisetas" },
-  { value: "pantalones", label: "Pantalones" },
-  { value: "zapatos", label: "Zapatos" },
-  { value: "accesorios", label: "Accesorios" },
-  { value: "sudaderas", label: "Sudaderas" },
-  { value: "chaquetas", label: "Chaquetas" },
-  { value: "otros", label: "Otros" },
-];
-
 export default function ProductsPage() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const { categories, loading: categoriesLoading } = useActiveCategories();
+  const {
+    products,
+    isLoading,
+    error,
+    params,
+    setSearch,
+    setCategory,
+    setStatus,
+    clearFilters,
+    refresh,
+  } = useProductList();
 
-  useEffect(() => {
-    fetchProducts();
-  }, [searchTerm, categoryFilter, statusFilter]);
-
-  const fetchProducts = async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      if (searchTerm) params.append("search", searchTerm);
-      if (categoryFilter && categoryFilter !== "all") params.append("category", categoryFilter);
-      if (statusFilter && statusFilter !== "all") params.append("isActive", statusFilter);
-
-      const response = await fetch(`/api/products?${params.toString()}`);
-      const data = await response.json();
-      setProducts(data.products || []);
-    } catch (error) {
-      console.error("Error fetching products:", error);
-    } finally {
-      setLoading(false);
+  const { deleteProduct } = useProducts({
+    onSuccess: () => {
+      refresh();
+    },
+    onError: (error) => {
+      console.error("Error deleting product:", error);
     }
-  };
+  });
 
   const handleDelete = async (id: string) => {
     try {
-      const response = await fetch(`/api/products/${id}`, {
-        method: "DELETE",
-      });
-
-      if (response.ok) {
-        setProducts(products.filter((product) => product._id !== id));
-      } else {
-        console.error("Error deleting product");
-      }
+      await deleteProduct(id);
     } catch (error) {
-      console.error("Error deleting product:", error);
+      // Error ya manejado por el hook
     }
   };
 
   const getCategoryLabel = (category: string) => {
-    return categories.find((cat) => cat.value === category)?.label || category;
+    return categories.find((cat) => cat.name === category)?.name || category;
   };
 
   const getTotalStock = (variants: ProductVariant[]) => {
@@ -159,25 +137,31 @@ export default function ProductsPage() {
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Buscar productos..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                value={params.search || ""}
+                onChange={(e) => setSearch(e.target.value)}
                 className="pl-10"
               />
             </div>
-            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <Select value={params.category || "all"} onValueChange={setCategory}>
               <SelectTrigger>
                 <SelectValue placeholder="Categoría" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas las categorías</SelectItem>
-                {categories.map((category) => (
-                  <SelectItem key={category.value} value={category.value}>
-                    {category.label}
+                {categoriesLoading ? (
+                  <SelectItem value="loading" disabled>
+                    Cargando categorías...
                   </SelectItem>
-                ))}
+                ) : (
+                  categories.map((category) => (
+                    <SelectItem key={category.slug} value={category.name}>
+                      {category.name}
+                    </SelectItem>
+                  ))
+                )}
               </SelectContent>
             </Select>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <Select value={params.status || "all"} onValueChange={setStatus}>
               <SelectTrigger>
                 <SelectValue placeholder="Estado" />
               </SelectTrigger>
@@ -189,11 +173,7 @@ export default function ProductsPage() {
             </Select>
             <Button
               variant="outline"
-              onClick={() => {
-                setSearchTerm("");
-                setCategoryFilter("all");
-                setStatusFilter("all");
-              }}
+              onClick={clearFilters}
             >
               Limpiar Filtros
             </Button>
@@ -204,7 +184,7 @@ export default function ProductsPage() {
       {/* Tabla de productos */}
       <Card>
         <CardContent className="p-0">
-          {loading ? (
+          {isLoading ? (
             <div className="flex justify-center items-center h-32">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
