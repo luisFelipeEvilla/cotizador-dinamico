@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Search, Filter, ShoppingCart, Star } from "lucide-react";
+import { useState, useMemo } from "react";
+import { Search, Filter, ShoppingCart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/select";
 import { useCart } from "@/contexts/cart-context";
 import { Product, ProductVariant } from "@/lib/types";
-import { useActiveCategories } from "@/hooks/use-categories";
+import { useProductsQuery, useCategoriesQuery } from "@/hooks/use-products-query";
 
 const sortOptions = [
   { value: "name-asc", label: "Nombre A-Z" },
@@ -29,59 +29,36 @@ const sortOptions = [
 ];
 
 export default function ProductsPage() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const { addItem, getItemQuantity } = useCart();
-  const { categories, loading: categoriesLoading } = useActiveCategories();
 
-  useEffect(() => {
-    fetchProducts();
-  }, [searchTerm, categoryFilter, sortBy]);
+  // Parámetros para la query
+  const queryParams = useMemo(() => ({
+    search: searchTerm || undefined,
+    category: categoryFilter !== "all" ? categoryFilter : undefined,
+    status: "true", // Solo productos activos
+    sortBy: sortBy === "newest" ? "createdAt" : sortBy.split("-")[0],
+    sortOrder: sortBy.includes("desc") ? "desc" : "asc" as "asc" | "desc",
+  }), [searchTerm, categoryFilter, sortBy]);
 
-  const fetchProducts = async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      if (searchTerm) params.append("search", searchTerm);
-      if (categoryFilter && categoryFilter !== "all") params.append("category", categoryFilter);
-      params.append("isActive", "true"); // Solo productos activos
+  // Query de productos con React Query
+  const { 
+    data: productsData, 
+    isLoading, 
+    error,
+    isFetching 
+  } = useProductsQuery(queryParams);
 
-      const response = await fetch(`/api/products?${params.toString()}`);
-      const data = await response.json();
-      let fetchedProducts = data.products || [];
+  // Query de categorías
+  const { 
+    data: categoriesData, 
+    isLoading: categoriesLoading 
+  } = useCategoriesQuery();
 
-      // Aplicar ordenamiento
-      fetchedProducts = sortProducts(fetchedProducts, sortBy);
-      
-      setProducts(fetchedProducts);
-    } catch (error) {
-      console.error("Error fetching products:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const sortProducts = (products: Product[], sortBy: string) => {
-    return [...products].sort((a, b) => {
-      switch (sortBy) {
-        case "name-asc":
-          return a.name.localeCompare(b.name);
-        case "name-desc":
-          return b.name.localeCompare(a.name);
-        case "price-asc":
-          return getMinPrice(a.variants) - getMinPrice(b.variants);
-        case "price-desc":
-          return getMinPrice(b.variants) - getMinPrice(a.variants);
-        case "newest":
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        default:
-          return 0;
-      }
-    });
-  };
+  const products = productsData?.products || [];
+  const categories = categoriesData?.categories || [];
 
   const getMinPrice = (variants: ProductVariant[]) => {
     return Math.min(...variants.map(v => v.price));
@@ -95,7 +72,7 @@ export default function ProductsPage() {
   };
 
   const getCategoryLabel = (category: string) => {
-    return categories.find((cat) => cat.name === category)?.name || category;
+    return categories.find((cat: any) => cat.name === category)?.name || category;
   };
 
   const handleAddToCart = (product: Product, variantIndex: number) => {
@@ -110,7 +87,7 @@ export default function ProductsPage() {
         color: variant.color,
         price: variant.price,
         quantity: 1,
-        imageUrl: product.images?.[0],
+        imageUrl: product.images?.[0] ? (typeof product.images[0] === 'string' ? product.images[0] : (product.images[0] as any).url) : undefined,
         maxStock: variant.stock,
       });
     }
@@ -120,11 +97,24 @@ export default function ProductsPage() {
     return variants.filter(variant => variant.isActive && variant.stock > 0);
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="container mx-auto py-8">
         <div className="flex justify-center items-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container mx-auto py-8">
+        <div className="text-center">
+          <h2 className="text-2xl font-semibold mb-2">Error al cargar productos</h2>
+          <p className="text-muted-foreground">
+            No se pudieron cargar los productos. Intenta recargar la página.
+          </p>
         </div>
       </div>
     );
@@ -170,7 +160,7 @@ export default function ProductsPage() {
                     Cargando categorías...
                   </SelectItem>
                 ) : (
-                  categories.map((category) => (
+                  categories.map((category: any) => (
                     <SelectItem key={category.slug} value={category.name}>
                       {category.name}
                     </SelectItem>
@@ -199,8 +189,9 @@ export default function ProductsPage() {
                 setCategoryFilter("all");
                 setSortBy("newest");
               }}
+              disabled={isFetching}
             >
-              Limpiar Filtros
+              {isFetching ? "Cargando..." : "Limpiar Filtros"}
             </Button>
           </div>
         </CardContent>
@@ -219,7 +210,6 @@ export default function ProductsPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {products.map((product) => {
             const availableVariants = getAvailableVariants(product.variants);
-            const minPrice = getMinPrice(product.variants);
             const hasStock = availableVariants.length > 0;
 
             return (
@@ -227,7 +217,7 @@ export default function ProductsPage() {
                 <div className="relative aspect-square overflow-hidden rounded-t-lg">
                   {product.images && product.images.length > 0 ? (
                     <Image
-                      src={product.images[0]}
+                      src={typeof product.images[0] === 'string' ? product.images[0] : (product.images[0] as any).url}
                       alt={product.name}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-300"

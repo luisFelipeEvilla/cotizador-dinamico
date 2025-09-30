@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Analytics } from "@vercel/analytics/next";
 import { SessionProvider } from "@/components/session-provider";
+import { QueryProvider } from "@/components/query-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -28,10 +29,12 @@ html {
         `}</style>
       </head>
       <body>
-        <SessionProvider>
-          {children}
-          <Analytics />
-        </SessionProvider>
+        <QueryProvider>
+          <SessionProvider>
+            {children}
+            <Analytics />
+          </SessionProvider>
+        </QueryProvider>
       </body>
     </html>
   );

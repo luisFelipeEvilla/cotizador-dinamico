@@ -13,6 +13,8 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get('category');
     const search = searchParams.get('search');
     const isActive = searchParams.get('isActive');
+    const sortBy = searchParams.get('sortBy') || 'createdAt';
+    const sortOrder = searchParams.get('sortOrder') || 'desc';
 
     const query: any = {};
     
@@ -29,25 +31,79 @@ export async function GET(request: NextRequest) {
       ];
     }
 
+    // Construir el objeto de ordenamiento
+    let sortObj: any = {};
+    
+    switch (sortBy) {
+      case 'name':
+        sortObj.name = sortOrder === 'desc' ? -1 : 1;
+        break;
+      case 'price':
+        // Para ordenar por precio, necesitamos usar una agregación
+        // ya que el precio está en las variantes
+        break;
+      case 'createdAt':
+      default:
+        sortObj.createdAt = sortOrder === 'desc' ? -1 : 1;
+        break;
+    }
+
     const skip = (page - 1) * limit;
     
-    const [products, total] = await Promise.all([
-      Product.find(query)
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean(),
-      Product.countDocuments(query)
-    ]);
+    let products, total;
+    
+    if (sortBy === 'price') {
+      // Usar agregación para ordenar por precio mínimo
+      const pipeline = [
+        { $match: query },
+        {
+          $addFields: {
+            minPrice: { $min: '$variants.price' }
+          }
+        },
+        {
+          $sort: { minPrice: sortOrder === 'desc' ? -1 : 1 }
+        },
+        {
+          $project: {
+            minPrice: 0 // Remover el campo temporal
+          }
+        }
+      ];
+      
+      const [productsResult, totalResult] = await Promise.all([
+        Product.aggregate([
+          ...pipeline,
+          { $skip: skip },
+          { $limit: limit }
+        ]),
+        Product.aggregate([
+          ...pipeline,
+          { $count: 'total' }
+        ])
+      ]);
+      
+      products = productsResult;
+      total = totalResult[0]?.total || 0;
+    } else {
+      // Ordenamiento normal para otros campos
+      [products, total] = await Promise.all([
+        Product.find(query)
+          .sort(sortObj)
+          .skip(skip)
+          .limit(limit)
+          .lean(),
+        Product.countDocuments(query)
+      ]);
+    }
 
     return NextResponse.json({
       products,
-      pagination: {
-        page,
-        limit,
-        total,
-        pages: Math.ceil(total / limit)
-      }
+      totalProducts: total,
+      totalPages: Math.ceil(total / limit),
+      currentPage: page,
+      hasNextPage: page < Math.ceil(total / limit),
+      hasPrevPage: page > 1
     });
   } catch (error) {
     console.error('Error fetching products:', error);

@@ -48,14 +48,6 @@ const publicNavigationItems = [
   },
 ];
 
-const adminNavigationItems = [
-  {
-    title: "Productos",
-    href: "/admin/products",
-    icon: Package,
-  },
-];
-
 const ListItem = React.forwardRef<
   React.ElementRef<"a">,
   React.ComponentPropsWithoutRef<"a"> & {
@@ -121,29 +113,6 @@ export function Navbar() {
         <NavigationMenu className="hidden md:flex">
           <NavigationMenuList>
             {publicNavigationItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavigationMenuItem key={item.href}>
-                  <Link href={item.href} legacyBehavior passHref>
-                    <NavigationMenuLink
-                      className={cn(
-                        "group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50",
-                        pathname === item.href &&
-                          "bg-accent text-accent-foreground"
-                      )}
-                    >
-                      <div className="flex items-center gap-2">
-                        {Icon && <Icon className="h-4 w-4" />}
-                        {item.title}
-                      </div>
-                    </NavigationMenuLink>
-                  </Link>
-                </NavigationMenuItem>
-              );
-            })}
-            
-            {/* Admin Navigation - Solo para administradores */}
-            {session?.user?.role === 'admin' && adminNavigationItems.map((item) => {
               const Icon = item.icon;
               return (
                 <NavigationMenuItem key={item.href}>
@@ -230,26 +199,6 @@ export function Navbar() {
 
               <nav className="flex flex-col space-y-2">
                 {publicNavigationItems.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setIsOpen(false)}
-                      className={cn(
-                        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground",
-                        pathname === item.href &&
-                          "bg-accent text-accent-foreground"
-                      )}
-                    >
-                      {Icon && <Icon className="h-4 w-4" />}
-                      {item.title}
-                    </Link>
-                  );
-                })}
-                
-                {/* Admin Navigation - Solo para administradores */}
-                {session?.user?.role === 'admin' && adminNavigationItems.map((item) => {
                   const Icon = item.icon;
                   return (
                     <Link

@@ -33,66 +33,59 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useProductList } from "@/hooks/use-product-list";
-import { useProducts } from "@/hooks/use-products";
-import { useActiveCategories } from "@/hooks/use-categories";
-
-interface ProductVariant {
-  size?: string;
-  color?: string;
-  price: number;
-  stock: number;
-  isActive: boolean;
-}
-
-interface Product {
-  _id: string;
-  name: string;
-  description?: string;
-  sku: string;
-  category: string;
-  brand?: string;
-  variants: ProductVariant[];
-  images?: string[];
-  tags?: string[];
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+import {
+  useProductsQuery,
+  useDeleteProductMutation,
+} from "@/hooks/use-products-query";
+import { useState } from "react";
+import { useCategoriesQuery } from "@/hooks/use-products-query";
+import { Product, ProductVariant } from "@/lib/types";
 
 export default function ProductsPage() {
-  const { categories, loading: categoriesLoading } = useActiveCategories();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+
+  // Parámetros para la query
+  const queryParams = {
+    search: searchTerm || undefined,
+    category: categoryFilter !== "all" ? categoryFilter : undefined,
+    status: statusFilter !== "all" ? statusFilter : undefined,
+  };
+
+  // Query de productos
   const {
-    products,
+    data: productsData,
     isLoading,
     error,
-    params,
-    setSearch,
-    setCategory,
-    setStatus,
-    clearFilters,
-    refresh,
-  } = useProductList();
+  } = useProductsQuery(queryParams);
 
-  const { deleteProduct } = useProducts({
-    onSuccess: () => {
-      refresh();
-    },
-    onError: (error) => {
-      console.error("Error deleting product:", error);
-    }
-  });
+  // Query de categorías
+  const { data: categoriesData, isLoading: categoriesLoading } =
+    useCategoriesQuery();
+
+  // Mutation para eliminar producto
+  const deleteProductMutation = useDeleteProductMutation();
+
+  const products = productsData?.products || [];
+  const categories = categoriesData?.categories || [];
 
   const handleDelete = async (id: string) => {
     try {
-      await deleteProduct(id);
+      await deleteProductMutation.mutateAsync(id);
     } catch (error) {
-      // Error ya manejado por el hook
+      console.error("Error deleting product:", error);
     }
   };
 
+  const clearFilters = () => {
+    setSearchTerm("");
+    setCategoryFilter("all");
+    setStatusFilter("all");
+  };
+
   const getCategoryLabel = (category: string) => {
-    return categories.find((cat) => cat.name === category)?.name || category;
+    return categories.find((cat: any) => cat.name === category)?.name || category;
   };
 
   const getTotalStock = (variants: ProductVariant[]) => {
@@ -103,17 +96,19 @@ export default function ProductsPage() {
     const prices = variants.map((variant) => variant.price);
     const min = Math.min(...prices);
     const max = Math.max(...prices);
-    return min === max ? `$${min.toFixed(2)}` : `$${min.toFixed(2)} - $${max.toFixed(2)}`;
+    return min === max
+      ? `$${min.toFixed(2)}`
+      : `$${min.toFixed(2)} - $${max.toFixed(2)}`;
   };
 
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Gestión de Productos</h1>
-          <p className="text-gray-600">
-            Administra tu catálogo de productos
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Gestión de Productos
+          </h1>
+          <p className="text-gray-600">Administra tu catálogo de productos</p>
         </div>
         <Link href="/admin/products/new">
           <Button>
@@ -137,12 +132,12 @@ export default function ProductsPage() {
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Buscar productos..."
-                value={params.search || ""}
-                onChange={(e) => setSearch(e.target.value)}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
               />
             </div>
-            <Select value={params.category || "all"} onValueChange={setCategory}>
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
               <SelectTrigger>
                 <SelectValue placeholder="Categoría" />
               </SelectTrigger>
@@ -153,7 +148,7 @@ export default function ProductsPage() {
                     Cargando categorías...
                   </SelectItem>
                 ) : (
-                  categories.map((category) => (
+                  categories.map((category: any) => (
                     <SelectItem key={category.slug} value={category.name}>
                       {category.name}
                     </SelectItem>
@@ -161,7 +156,7 @@ export default function ProductsPage() {
                 )}
               </SelectContent>
             </Select>
-            <Select value={params.status || "all"} onValueChange={setStatus}>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger>
                 <SelectValue placeholder="Estado" />
               </SelectTrigger>
@@ -171,10 +166,7 @@ export default function ProductsPage() {
                 <SelectItem value="false">Inactivo</SelectItem>
               </SelectContent>
             </Select>
-            <Button
-              variant="outline"
-              onClick={clearFilters}
-            >
+            <Button variant="outline" onClick={clearFilters}>
               Limpiar Filtros
             </Button>
           </div>
@@ -227,7 +219,9 @@ export default function ProductsPage() {
                     <TableCell>{getTotalStock(product.variants)}</TableCell>
                     <TableCell>{getPriceRange(product.variants)}</TableCell>
                     <TableCell>
-                      <Badge variant={product.isActive ? "default" : "secondary"}>
+                      <Badge
+                        variant={product.isActive ? "default" : "secondary"}
+                      >
                         {product.isActive ? "Activo" : "Inactivo"}
                       </Badge>
                     </TableCell>
@@ -251,7 +245,9 @@ export default function ProductsPage() {
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                              <AlertDialogTitle>
+                                ¿Estás seguro?
+                              </AlertDialogTitle>
                               <AlertDialogDescription>
                                 Esta acción no se puede deshacer. Se eliminará
                                 permanentemente el producto "{product.name}".
