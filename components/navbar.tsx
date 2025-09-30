@@ -31,6 +31,11 @@ const navigationItems = [
     href: "/payment-simulation",
     icon: CreditCard,
   },
+  {
+    title: "Productos",
+    href: "/admin/products",
+    icon: Package,
+  },
 ];
 
 const ListItem = React.forwardRef<
