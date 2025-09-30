@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { CartProvider } from "@/contexts/cart-context";
 import { Navbar } from "@/components/navbar";
-import "./globals.css";
+import "../globals.css";
 
 export const metadata: Metadata = {
   title: "Cotizador Pro",
