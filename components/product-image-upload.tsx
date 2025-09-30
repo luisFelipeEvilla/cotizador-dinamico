@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { X, Upload, Image as ImageIcon, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ProductImage } from '@/lib/schemas';
+import { CLOUD_FRONT_DOMAIN } from '@/lib/config';
 
 interface ProductImageUploadProps {
   productId?: string;
@@ -276,7 +277,7 @@ export function ProductImageUpload({
                     {/* Image preview */}
                     <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
                       <img
-                        src={image.url}
+                        src={`${CLOUD_FRONT_DOMAIN}/${image.key}`}
                         alt={`Product image ${image.id}`}
                         className="w-full h-full object-cover"
                       />
@@ -294,9 +295,6 @@ export function ProductImageUpload({
                           Posición {index + 1}
                         </span>
                       </div>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {image.key.split('/').pop()}
-                      </p>
                     </div>
 
                     {/* Actions */}

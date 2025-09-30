@@ -6,12 +6,13 @@ import Product from '@/models/Product';
 // GET - Obtener categoría por ID
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB();
 
-    const category = await Category.findById(params.id);
+    const { id } = await params;
+    const category = await Category.findById(id);
 
     if (!category) {
       return NextResponse.json(
@@ -36,15 +37,16 @@ export async function GET(
 // PUT - Actualizar categoría
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB();
 
+    const { id } = await params;
     const body = await request.json();
     const { name, description, image, isActive, sortOrder } = body;
 
-    const category = await Category.findById(params.id);
+    const category = await Category.findById(id);
 
     if (!category) {
       return NextResponse.json(
@@ -57,7 +59,7 @@ export async function PUT(
     if (name && name !== category.name) {
       const existingCategory = await Category.findOne({ 
         name: { $regex: new RegExp(`^${name}$`, 'i') },
-        _id: { $ne: params.id }
+        _id: { $ne: id }
       });
 
       if (existingCategory) {
@@ -80,7 +82,7 @@ export async function PUT(
       while (true) {
         const existingSlug = await Category.findOne({ 
           slug,
-          _id: { $ne: params.id }
+          _id: { $ne: id }
         });
         if (!existingSlug) {
           break;
@@ -115,12 +117,13 @@ export async function PUT(
 // DELETE - Eliminar categoría
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB();
 
-    const category = await Category.findById(params.id);
+    const { id } = await params;
+    const category = await Category.findById(id);
 
     if (!category) {
       return NextResponse.json(
@@ -142,7 +145,7 @@ export async function DELETE(
       );
     }
 
-    await Category.findByIdAndDelete(params.id);
+    await Category.findByIdAndDelete(id);
 
     return NextResponse.json({ 
       success: true,

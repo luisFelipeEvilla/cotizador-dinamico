@@ -1,9 +1,15 @@
-import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import {
+  S3Client,
+  PutObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+} from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { AWS_S3_IMAGES_FOLDER } from "./config";
 
 // Configuración del cliente S3
 const s3Client = new S3Client({
-  region: process.env.AWS_REGION || 'us-east-1',
+  region: process.env.AWS_REGION || "us-east-1",
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
@@ -58,12 +64,13 @@ export class S3Service {
         Body: file,
         ContentType: contentType,
         Metadata: metadata,
-        ACL: 'public-read', // Hacer el archivo público
       });
 
       await this.client.send(command);
 
-      const url = `https://${this.bucketName}.s3.${process.env.AWS_REGION || 'us-east-1'}.amazonaws.com/${key}`;
+      const url = `https://${this.bucketName}.s3.${
+        process.env.AWS_REGION || "us-east-1"
+      }.amazonaws.com/${AWS_S3_IMAGES_FOLDER}/${key}`;
 
       return {
         success: true,
@@ -71,10 +78,10 @@ export class S3Service {
         key,
       };
     } catch (error) {
-      console.error('Error uploading file to S3:', error);
+      console.error("Error uploading file to S3:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -90,10 +97,10 @@ export class S3Service {
   ): Promise<UploadResult> {
     const timestamp = Date.now();
     const key = `${folder}/${timestamp}-${filename}`;
-    
-    return this.uploadFile(file, key, 'image/jpeg', {
+
+    return this.uploadFile(file, key, "image/jpeg", {
       ...metadata,
-      'uploaded-at': new Date().toISOString(),
+      "uploaded-at": new Date().toISOString(),
     });
   }
 
@@ -106,10 +113,12 @@ export class S3Service {
     filename: string,
     variant?: string
   ): Promise<UploadResult> {
-    const folder = variant ? `products/${productId}/${variant}` : `products/${productId}`;
+    const folder = variant
+      ? `products/${productId}/${variant}`
+      : `products/${productId}`;
     return this.uploadImage(file, folder, filename, {
-      'product-id': productId,
-      'image-type': variant || 'main',
+      "product-id": productId,
+      "image-type": variant || "main",
     });
   }
 
@@ -122,8 +131,8 @@ export class S3Service {
     filename: string
   ): Promise<UploadResult> {
     return this.uploadImage(file, `users/${userId}`, filename, {
-      'user-id': userId,
-      'image-type': 'avatar',
+      "user-id": userId,
+      "image-type": "avatar",
     });
   }
 
@@ -143,10 +152,10 @@ export class S3Service {
         success: true,
       };
     } catch (error) {
-      console.error('Error deleting file from S3:', error);
+      console.error("Error deleting file from S3:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -171,10 +180,10 @@ export class S3Service {
         url,
       };
     } catch (error) {
-      console.error('Error generating presigned URL:', error);
+      console.error("Error generating presigned URL:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -183,7 +192,9 @@ export class S3Service {
    * Generar URL pública (para archivos públicos)
    */
   getPublicUrl(key: string): string {
-    return `https://${this.bucketName}.s3.${process.env.AWS_REGION || 'us-east-1'}.amazonaws.com/${key}`;
+    return `https://${this.bucketName}.s3.${
+      process.env.AWS_REGION || "us-east-1"
+    }.amazonaws.com/${key}`;
   }
 
   /**
@@ -193,7 +204,7 @@ export class S3Service {
     try {
       const urlObj = new URL(url);
       const pathname = urlObj.pathname;
-      return pathname.startsWith('/') ? pathname.slice(1) : pathname;
+      return pathname.startsWith("/") ? pathname.slice(1) : pathname;
     } catch {
       return null;
     }
@@ -207,7 +218,7 @@ export class S3Service {
     if (!key) {
       return {
         success: false,
-        error: 'Invalid URL format',
+        error: "Invalid URL format",
       };
     }
     return this.deleteFile(key);
@@ -220,7 +231,8 @@ export const s3Service = new S3Service();
 // Funciones de utilidad para uso directo
 export const uploadToS3 = s3Service.uploadFile.bind(s3Service);
 export const uploadImageToS3 = s3Service.uploadImage.bind(s3Service);
-export const uploadProductImageToS3 = s3Service.uploadProductImage.bind(s3Service);
+export const uploadProductImageToS3 =
+  s3Service.uploadProductImage.bind(s3Service);
 export const uploadUserAvatarToS3 = s3Service.uploadUserAvatar.bind(s3Service);
 export const deleteFromS3 = s3Service.deleteFile.bind(s3Service);
 export const deleteFromS3ByUrl = s3Service.deleteFileByUrl.bind(s3Service);

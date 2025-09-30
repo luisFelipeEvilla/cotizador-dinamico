@@ -4,27 +4,23 @@ import { useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import {
   ArrowLeft,
-  ShoppingCart,
-  Star,
-  Heart,
+  ShoppingCart, Heart,
   Share2,
   Minus,
-  Plus,
+  Plus
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
-import { ProductImageGallery } from "@/components/product-image-gallery";
 import { useCart } from "@/contexts/cart-context";
-import { Product, ProductVariant } from "@/lib/types";
-import { useProductQuery, useProductsQuery } from "@/hooks/use-products-query";
+import { ProductVariant } from "@/lib/types";
+import { useProductQuery } from "@/hooks/use-products-query";
 import { useActiveCategories } from "@/hooks/use-categories";
+import { CLOUD_FRONT_DOMAIN } from "@/lib/config";
 
 export default function ProductDetailsPage() {
   const router = useRouter();
@@ -167,7 +163,7 @@ export default function ProductDetailsPage() {
               {product.images && product.images.length > 0 ? (
                 <div className="aspect-square relative bg-gray-100">
                   <Image
-                    src={typeof product.images[0] === 'string' ? product.images[0] : (product.images[0] as any).url}
+                    src={`${CLOUD_FRONT_DOMAIN}/${(product.images[0] as any).key}`}
                     alt={product.name}
                     fill
                     className="object-cover"
