@@ -98,7 +98,7 @@ const ProductSchema = new Schema<IProduct>({
 });
 
 // Índices para mejorar el rendimiento de las consultas
-ProductSchema.index({ sku: 1 });
+// sku ya tiene índice único por la propiedad unique: true
 ProductSchema.index({ category: 1 });
 ProductSchema.index({ name: 'text', description: 'text' });
 ProductSchema.index({ isActive: 1 });
