@@ -1,5 +1,13 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
+export interface IProductImage {
+  id: string;
+  url: string;
+  key: string;
+  order: number;
+  isMain?: boolean;
+}
+
 export interface IProduct extends Document {
   name: string;
   description?: string;
@@ -13,7 +21,7 @@ export interface IProduct extends Document {
     stock: number;
     isActive: boolean;
   }[];
-  images?: string[];
+  images?: IProductImage[];
   tags?: string[];
   isActive: boolean;
   createdAt: Date;
@@ -73,8 +81,29 @@ const ProductSchema = new Schema<IProduct>({
     }
   }],
   images: [{
-    type: String,
-    trim: true
+    id: {
+      type: String,
+      required: true
+    },
+    url: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    key: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    order: {
+      type: Number,
+      required: true,
+      default: 0
+    },
+    isMain: {
+      type: Boolean,
+      default: false
+    }
   }],
   tags: [{
     type: String,

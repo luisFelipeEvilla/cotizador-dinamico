@@ -87,3 +87,20 @@ export interface Product {
   createdAt: string;
   updatedAt: string;
 }
+
+// Tipos para configuración de empresa
+export interface CompanyConfig {
+  _id: string;
+  companyName: string;
+  logoUrl?: string;
+  logoAlt?: string;
+  primaryColor?: string;
+  secondaryColor?: string;
+  tagline?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  address?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}

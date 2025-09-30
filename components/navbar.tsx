@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CartIcon } from "@/components/cart-icon";
+import { useCompanyConfig } from "@/hooks/use-company-config";
 
 const publicNavigationItems = [
   {
@@ -95,6 +96,7 @@ export function Navbar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = React.useState(false);
   const { data: session, status } = useSession();
+  const { config: companyConfig, loading: configLoading } = useCompanyConfig();
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -104,7 +106,15 @@ export function Navbar() {
           href="/"
           className="flex items-center gap-3 text-2xl font-bold text-slate-800"
         >
-          <img src="/logo-zeroq.svg" alt="Cotizador Pro" className="h-12" />
+          {configLoading ? (
+            <div className="h-12 w-12 bg-muted animate-pulse rounded" />
+          ) : (
+            <img 
+              src={companyConfig.logoUrl} 
+              alt={companyConfig.logoAlt} 
+              className="h-12 w-auto object-contain" 
+            />
+          )}
         </Link>
 
         {/* Desktop Navigation */}
@@ -206,8 +216,16 @@ export function Navbar() {
           <SheetContent side="right" className="w-[300px] sm:w-[400px]">
             <div className="flex flex-col space-y-4">
               <div className="flex items-center space-x-2 pb-4 border-b">
-                <Calculator className="h-6 w-6" />
-                <span className="font-bold text-xl">Cotizador Pro</span>
+                {configLoading ? (
+                  <div className="h-6 w-6 bg-muted animate-pulse rounded" />
+                ) : (
+                  <img 
+                    src={companyConfig.logoUrl} 
+                    alt={companyConfig.logoAlt} 
+                    className="h-6 w-auto object-contain" 
+                  />
+                )}
+                <span className="font-bold text-xl">{companyConfig.companyName}</span>
               </div>
 
               <nav className="flex flex-col space-y-2">

@@ -12,7 +12,8 @@ import {
   LogOut, 
   User,
   ChevronDown,
-  Tag
+  Tag,
+  Building2
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,11 @@ const adminNavigation = [
     name: "Usuarios",
     href: "/admin/users",
     icon: Users,
+  },
+  {
+    name: "Empresa",
+    href: "/admin/company-config",
+    icon: Building2,
   },
   {
     name: "Configuración",

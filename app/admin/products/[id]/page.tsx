@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
+import { ProductImageGallery } from "@/components/product-image-gallery";
 
 interface ProductVariant {
   size?: string;
@@ -47,7 +48,13 @@ interface Product {
   category: string;
   brand?: string;
   variants: ProductVariant[];
-  images?: string[];
+  images?: {
+    id: string;
+    url: string;
+    key: string;
+    order: number;
+    isMain?: boolean;
+  }[];
   tags?: string[];
   isActive: boolean;
   createdAt: string;
@@ -235,6 +242,25 @@ export default function ProductDetailsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Información principal */}
         <div className="lg:col-span-2 space-y-6">
+          {/* Galería de imágenes */}
+          {product.images && product.images.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Package className="h-5 w-5" />
+                  Imágenes del Producto
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ProductImageGallery 
+                  images={product.images} 
+                  showVariants={true}
+                  maxThumbnails={6}
+                />
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

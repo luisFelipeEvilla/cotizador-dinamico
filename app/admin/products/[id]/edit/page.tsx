@@ -30,6 +30,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ProductImageUpload } from "@/components/product-image-upload";
 
 const productSchema = z.object({
   name: z.string().min(1, "El nombre es requerido").max(100, "Máximo 100 caracteres"),
@@ -47,6 +48,13 @@ const productSchema = z.object({
     })
   ).min(1, "Debe tener al menos una variante"),
   tags: z.array(z.string()).optional(),
+  images: z.array(z.object({
+    id: z.string(),
+    url: z.string(),
+    key: z.string(),
+    order: z.number(),
+    isMain: z.boolean().optional(),
+  })).optional(),
   isActive: z.boolean().default(true),
 });
 
@@ -80,7 +88,13 @@ interface Product {
   category: string;
   brand?: string;
   variants: ProductVariant[];
-  images?: string[];
+  images?: {
+    id: string;
+    url: string;
+    key: string;
+    order: number;
+    isMain?: boolean;
+  }[];
   tags?: string[];
   isActive: boolean;
   createdAt: string;
@@ -117,6 +131,7 @@ export default function EditProductPage() {
         },
       ],
       tags: [],
+      images: [],
       isActive: true,
     },
   });
@@ -182,6 +197,7 @@ export default function EditProductPage() {
             },
           ],
           tags: product.tags || [],
+          images: product.images || [],
           isActive: product.isActive,
         });
         
@@ -431,6 +447,21 @@ export default function EditProductPage() {
                       ))}
                     </div>
                   </div>
+                </CardContent>
+              </Card>
+
+              {/* Imágenes del Producto */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Imágenes del Producto</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ProductImageUpload
+                    productId={productId}
+                    images={form.watch("images") || []}
+                    onImagesChange={(images) => form.setValue("images", images)}
+                    maxImages={10}
+                  />
                 </CardContent>
               </Card>
 
