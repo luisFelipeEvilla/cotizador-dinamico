@@ -1,227 +1,203 @@
 "use client";
 
-import { useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ChevronLeft, ChevronRight, X, ZoomIn } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { ProductImage } from '@/lib/schemas';
+import { useState, useEffect } from "react";
+import Image from "next/image";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight, ZoomIn, X } from "lucide-react";
+import { CLOUD_FRONT_DOMAIN } from "@/lib/config";
 
-interface ProductImageGalleryProps {
-  images: ProductImage[];
-  className?: string;
-  showVariants?: boolean;
-  maxThumbnails?: number;
+interface ImageGalleryProps {
+  images: any[];
+  productName: string;
 }
 
-export function ProductImageGallery({
-  images,
-  className,
-  showVariants = true,
-  maxThumbnails = 6
-}: ProductImageGalleryProps) {
-  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+export function ImageGallery({ images, productName }: ImageGalleryProps) {
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isZoomed, setIsZoomed] = useState(false);
+
+  const getImageUrl = (image: any) => {
+    if (typeof image === "string") return image;
+    return `${CLOUD_FRONT_DOMAIN}/${image.key}`;
+  };
+
+  const handleImageNavigation = (direction: 'prev' | 'next') => {
+    if (!images || images.length === 0) return;
+    
+    if (direction === 'prev') {
+      setCurrentImageIndex((prev) => 
+        prev === 0 ? images.length - 1 : prev - 1
+      );
+    } else {
+      setCurrentImageIndex((prev) => 
+        prev === images.length - 1 ? 0 : prev + 1
+      );
+    }
+  };
+
+  const handleImageSelect = (index: number) => {
+    setCurrentImageIndex(index);
+  };
+
+  // Navegación con teclado
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!images || images.length <= 1) return;
+      
+      if (event.key === 'ArrowLeft') {
+        handleImageNavigation('prev');
+      } else if (event.key === 'ArrowRight') {
+        handleImageNavigation('next');
+      } else if (event.key === 'Escape' && isZoomed) {
+        setIsZoomed(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [images, isZoomed]);
 
   if (!images || images.length === 0) {
     return (
-      <Card className={cn("aspect-square", className)}>
-        <CardContent className="flex items-center justify-center h-full">
-          <div className="text-center text-muted-foreground">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-muted flex items-center justify-center">
-              <span className="text-2xl">📷</span>
-            </div>
-            <p>No hay imágenes disponibles</p>
+      <div className="aspect-[4/3] bg-gray-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-3">
+            <span className="text-gray-400 text-xl">📷</span>
           </div>
-        </CardContent>
-      </Card>
+          <span className="text-gray-500">Sin imagen disponible</span>
+        </div>
+      </div>
     );
   }
 
-  // Ordenar imágenes por el campo order
-  const sortedImages = [...images].sort((a, b) => a.order - b.order);
-  const mainImage = sortedImages.find(img => img.isMain) || sortedImages[0];
-  const otherImages = sortedImages.filter(img => img.id !== mainImage.id);
-  const visibleThumbnails = otherImages.slice(0, maxThumbnails - 1);
-
-  const nextImage = () => {
-    setSelectedImageIndex((prev) => (prev + 1) % sortedImages.length);
-  };
-
-  const prevImage = () => {
-    setSelectedImageIndex((prev) => (prev - 1 + sortedImages.length) % sortedImages.length);
-  };
-
-  const openModal = (index: number) => {
-    setSelectedImageIndex(index);
-    setIsModalOpen(true);
-  };
-
   return (
-    <div className={cn("space-y-4", className)}>
-      {/* Imagen principal */}
-      <Card className="aspect-square overflow-hidden">
-        <CardContent className="p-0 h-full">
-          <div className="relative h-full group">
-            <img
-              src={mainImage.url}
-              alt={`Product image ${mainImage.id}`}
-              className="w-full h-full object-cover cursor-pointer"
-              onClick={() => openModal(0)}
-            />
-            
-            {/* Overlay con zoom */}
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-              <Button
-                size="sm"
-                variant="secondary"
-                className="opacity-0 group-hover:opacity-100 transition-opacity"
-                onClick={() => openModal(0)}
-              >
-                <ZoomIn className="h-4 w-4 mr-2" />
-                Ver más grande
-              </Button>
-            </div>
-
-            {/* Badges */}
-            <div className="absolute top-2 left-2 space-y-1">
-              {mainImage.isMain && (
-                <Badge variant="default">Principal</Badge>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Miniaturas */}
-      {visibleThumbnails.length > 0 && (
-        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
-          {visibleThumbnails.map((image, index) => (
-            <Card key={image.id} className="aspect-square overflow-hidden cursor-pointer group">
-              <CardContent className="p-0 h-full">
-                <div className="relative h-full">
-                  <img
-                    src={image.url}
-                    alt={`Product image ${image.id}`}
-                    className="w-full h-full object-cover"
-                    onClick={() => openModal(index + 1)}
-                  />
-                  
-                  {/* Overlay hover */}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors" />
-                  
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+    <>
+      <div className="relative group">
+        <div className="aspect-[4/3] relative bg-gray-100 overflow-hidden">
+          <Image
+            src={getImageUrl(images[currentImageIndex])}
+            alt={productName}
+            fill
+            className="object-cover transition-transform duration-300 hover:scale-105"
+            priority
+          />
           
-          {/* Mostrar más si hay más imágenes */}
-          {otherImages.length > visibleThumbnails.length && (
-            <Card className="aspect-square overflow-hidden cursor-pointer group">
-              <CardContent className="p-0 h-full">
-                <div 
-                  className="relative h-full bg-muted flex items-center justify-center"
-                  onClick={() => openModal(0)}
-                >
-                  <div className="text-center">
-                    <div className="text-2xl mb-1">+{otherImages.length - visibleThumbnails.length}</div>
-                    <div className="text-xs text-muted-foreground">más</div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      )}
-
-      {/* Modal de imagen completa */}
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] p-0">
-          <DialogHeader className="p-6 pb-0">
-            <DialogTitle className="flex items-center justify-between">
-              <span>Galería de Imágenes</span>
+          {/* Botones de navegación */}
+          {images.length > 1 && (
+            <>
               <Button
                 variant="ghost"
-                size="sm"
-                onClick={() => setIsModalOpen(false)}
+                size="icon"
+                onClick={() => handleImageNavigation('prev')}
+                className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/20 hover:bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200"
               >
-                <X className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4" />
               </Button>
-            </DialogTitle>
-          </DialogHeader>
-          
-          <div className="relative px-6 pb-6">
-            {/* Imagen principal del modal */}
-            <div className="relative aspect-video mb-4">
-              <img
-                src={sortedImages[selectedImageIndex]?.url}
-                alt={`Product image ${selectedImageIndex + 1}`}
-                className="w-full h-full object-contain rounded-lg"
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => handleImageNavigation('next')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/20 hover:bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </>
+          )}
+
+          {/* Botón de zoom */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setIsZoomed(true)}
+            className="absolute top-3 right-3 bg-black/20 hover:bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+          >
+            <ZoomIn className="h-4 w-4" />
+          </Button>
+
+          {/* Indicador de imagen actual */}
+          {images.length > 1 && (
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/50 text-white px-2 py-1 rounded-full text-xs">
+              {currentImageIndex + 1} / {images.length}
+            </div>
+          )}
+        </div>
+
+        {/* Thumbnails */}
+        {images.length > 1 && (
+          <div className="flex gap-2 mt-3 overflow-x-auto pb-2">
+            {images.map((image, index) => (
+              <button
+                key={index}
+                onClick={() => handleImageSelect(index)}
+                className={`relative flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all duration-200 ${
+                  index === currentImageIndex
+                    ? 'border-blue-500 shadow-md'
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}
+              >
+                <Image
+                  src={getImageUrl(image)}
+                  alt={`${productName} - Imagen ${index + 1}`}
+                  fill
+                  className="object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Modal de zoom */}
+      {isZoomed && (
+        <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
+          <div className="relative max-w-4xl max-h-[90vh] w-full">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsZoomed(false)}
+              className="absolute top-4 right-4 z-10 bg-black/50 hover:bg-black/70 text-white"
+            >
+              <X className="h-6 w-6" />
+            </Button>
+            
+            <div className="relative aspect-[4/3] bg-gray-100 rounded-lg overflow-hidden">
+              <Image
+                src={getImageUrl(images[currentImageIndex])}
+                alt={productName}
+                fill
+                className="object-contain"
+                priority
               />
               
-              {/* Navegación */}
-              {sortedImages.length > 1 && (
+              {/* Navegación en el modal */}
+              {images.length > 1 && (
                 <>
                   <Button
-                    variant="secondary"
-                    size="sm"
-                    className="absolute left-2 top-1/2 -translate-y-1/2"
-                    onClick={prevImage}
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleImageNavigation('prev')}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white"
                   >
-                    <ChevronLeft className="h-4 w-4" />
+                    <ChevronLeft className="h-6 w-6" />
                   </Button>
                   <Button
-                    variant="secondary"
-                    size="sm"
-                    className="absolute right-2 top-1/2 -translate-y-1/2"
-                    onClick={nextImage}
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleImageNavigation('next')}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white"
                   >
-                    <ChevronRight className="h-4 w-4" />
+                    <ChevronRight className="h-6 w-6" />
                   </Button>
+                  
+                  {/* Indicador en el modal */}
+                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white px-3 py-1 rounded-full text-sm">
+                    {currentImageIndex + 1} / {images.length}
+                  </div>
                 </>
               )}
             </div>
-
-            {/* Información de la imagen */}
-            <div className="text-center space-y-2">
-              <div className="flex items-center justify-center gap-2">
-                {sortedImages[selectedImageIndex]?.isMain && (
-                  <Badge variant="default">Principal</Badge>
-                )}
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Imagen {selectedImageIndex + 1} de {sortedImages.length}
-              </p>
-            </div>
-
-            {/* Miniaturas del modal */}
-            {sortedImages.length > 1 && (
-              <div className="flex justify-center gap-2 mt-4 overflow-x-auto">
-                {sortedImages.map((image, index) => (
-                  <button
-                    key={image.id}
-                    onClick={() => setSelectedImageIndex(index)}
-                    className={cn(
-                      "flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-colors",
-                      index === selectedImageIndex 
-                        ? "border-primary" 
-                        : "border-transparent hover:border-muted-foreground"
-                    )}
-                  >
-                    <img
-                      src={image.url}
-                      alt={`Thumbnail ${index + 1}`}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
-        </DialogContent>
-      </Dialog>
-    </div>
+        </div>
+      )}
+    </>
   );
 }
