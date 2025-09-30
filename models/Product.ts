@@ -41,16 +41,7 @@ const ProductSchema = new Schema<IProduct>({
   },
   category: {
     type: String,
-    required: [true, 'La categoría es requerida'],
-    enum: [
-      'camisetas',
-      'pantalones',
-      'zapatos',
-      'accesorios',
-      'sudaderas',
-      'chaquetas',
-      'otros'
-    ]
+    required: [true, 'La categoría es requerida']
   },
   brand: {
     type: String,

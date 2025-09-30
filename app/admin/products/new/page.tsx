@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -51,15 +51,12 @@ const productSchema = z.object({
 
 type ProductFormData = z.infer<typeof productSchema>;
 
-const categories = [
-  { value: "camisetas", label: "Camisetas" },
-  { value: "pantalones", label: "Pantalones" },
-  { value: "zapatos", label: "Zapatos" },
-  { value: "accesorios", label: "Accesorios" },
-  { value: "sudaderas", label: "Sudaderas" },
-  { value: "chaquetas", label: "Chaquetas" },
-  { value: "otros", label: "Otros" },
-];
+interface Category {
+  _id: string;
+  name: string;
+  slug: string;
+  isActive: boolean;
+}
 
 const commonSizes = ["XS", "S", "M", "L", "XL", "XXL"];
 const commonColors = [
@@ -70,6 +67,8 @@ export default function NewProductPage() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [newTag, setNewTag] = useState("");
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
 
   const form = useForm<ProductFormData>({
     resolver: zodResolver(productSchema),
@@ -97,6 +96,23 @@ export default function NewProductPage() {
     control: form.control,
     name: "variants",
   });
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const fetchCategories = async () => {
+    try {
+      setLoadingCategories(true);
+      const response = await fetch("/api/categories?isActive=true&sortBy=sortOrder");
+      const data = await response.json();
+      setCategories(data.categories || []);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    } finally {
+      setLoadingCategories(false);
+    }
+  };
 
   const watchedTags = form.watch("tags") || [];
 
@@ -140,7 +156,7 @@ export default function NewProductPage() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex items-center gap-4">
         <Button
           variant="ghost"
@@ -150,8 +166,8 @@ export default function NewProductPage() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="text-3xl font-bold">Nuevo Producto</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-bold text-gray-900">Nuevo Producto</h1>
+          <p className="text-gray-600">
             Agrega un nuevo producto al catálogo
           </p>
         </div>
@@ -227,11 +243,21 @@ export default function NewProductPage() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {categories.map((category) => (
-                                <SelectItem key={category.value} value={category.value}>
-                                  {category.label}
+                              {loadingCategories ? (
+                                <SelectItem value="loading" disabled>
+                                  Cargando categorías...
                                 </SelectItem>
-                              ))}
+                              ) : categories.length > 0 ? (
+                                categories.map((category) => (
+                                  <SelectItem key={category._id} value={category.name}>
+                                    {category.name}
+                                  </SelectItem>
+                                ))
+                              ) : (
+                                <SelectItem value="no-categories" disabled>
+                                  No hay categorías disponibles
+                                </SelectItem>
+                              )}
                             </SelectContent>
                           </Select>
                           <FormMessage />

@@ -52,15 +52,12 @@ const productSchema = z.object({
 
 type ProductFormData = z.infer<typeof productSchema>;
 
-const categories = [
-  { value: "camisetas", label: "Camisetas" },
-  { value: "pantalones", label: "Pantalones" },
-  { value: "zapatos", label: "Zapatos" },
-  { value: "accesorios", label: "Accesorios" },
-  { value: "sudaderas", label: "Sudaderas" },
-  { value: "chaquetas", label: "Chaquetas" },
-  { value: "otros", label: "Otros" },
-];
+interface Category {
+  _id: string;
+  name: string;
+  slug: string;
+  isActive: boolean;
+}
 
 const commonSizes = ["XS", "S", "M", "L", "XL", "XXL"];
 const commonColors = [
@@ -99,6 +96,8 @@ export default function EditProductPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [newTag, setNewTag] = useState("");
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
 
   const form = useForm<ProductFormData>({
     resolver: zodResolver(productSchema),
@@ -128,6 +127,24 @@ export default function EditProductPage() {
   });
 
   const watchedTags = form.watch("tags") || [];
+
+  // Cargar categorías
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const fetchCategories = async () => {
+    try {
+      setLoadingCategories(true);
+      const response = await fetch("/api/categories?isActive=true&sortBy=sortOrder");
+      const data = await response.json();
+      setCategories(data.categories || []);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    } finally {
+      setLoadingCategories(false);
+    }
+  };
 
   // Cargar datos del producto
   useEffect(() => {
@@ -348,11 +365,21 @@ export default function EditProductPage() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {categories.map((category) => (
-                                <SelectItem key={category.value} value={category.value}>
-                                  {category.label}
+                              {loadingCategories ? (
+                                <SelectItem value="loading" disabled>
+                                  Cargando categorías...
                                 </SelectItem>
-                              ))}
+                              ) : categories.length > 0 ? (
+                                categories.map((category) => (
+                                  <SelectItem key={category._id} value={category.name}>
+                                    {category.name}
+                                  </SelectItem>
+                                ))
+                              ) : (
+                                <SelectItem value="no-categories" disabled>
+                                  No hay categorías disponibles
+                                </SelectItem>
+                              )}
                             </SelectContent>
                           </Select>
                           <FormMessage />
