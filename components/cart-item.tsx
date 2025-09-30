@@ -3,8 +3,9 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { useCart } from "@/contexts/cart-context";
+import { useCart } from "@/hooks/use-cart";
 import { CartItem as CartItemType } from "@/lib/types";
+import { CLOUD_FRONT_DOMAIN } from "@/lib/config";
 
 interface CartItemProps {
   item: CartItemType;
@@ -26,7 +27,7 @@ export function CartItem({ item }: CartItemProps) {
       <div className="relative h-20 w-20 flex-shrink-0">
         {item.imageUrl ? (
           <Image
-            src={item.imageUrl}
+            src={`${CLOUD_FRONT_DOMAIN}/${item.imageUrl}`}
             alt={item.name}
             fill
             className="rounded-md object-cover"

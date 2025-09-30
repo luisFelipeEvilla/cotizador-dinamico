@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
-import { CartProvider } from "@/contexts/cart-context";
 import { Navbar } from "@/components/navbar";
 import "../globals.css";
 
@@ -16,18 +15,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-          <CartProvider>
-            {/* <ThemeProvider
-              attribute="class"
-              defaultTheme="system"
-              enableSystem
-              disableTransitionOnChange
-            > */}
-              <Navbar />
-              <main className="min-h-screen">
-                {children}
-              </main>
-            {/* </ThemeProvider> */}
-          </CartProvider>
+    <>
+      {/* <ThemeProvider
+        attribute="class"
+        defaultTheme="system"
+        enableSystem
+        disableTransitionOnChange
+      > */}
+        <Navbar />
+        <main className="min-h-screen">
+          {children}
+        </main>
+      {/* </ThemeProvider> */}
+    </>
   );
 }

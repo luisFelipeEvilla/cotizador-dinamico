@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ShoppingCart, Heart, Share2, Minus, Plus } from "lucide-react";
 

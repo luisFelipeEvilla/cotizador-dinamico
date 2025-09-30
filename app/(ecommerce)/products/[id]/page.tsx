@@ -8,7 +8,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
-import { useCart } from "@/contexts/cart-context";
+import { useCart } from "@/hooks/use-cart";
 import { ProductVariant } from "@/lib/types";
 import { useProductQuery } from "@/hooks/use-products-query";
 import { useActiveCategories } from "@/hooks/use-categories";

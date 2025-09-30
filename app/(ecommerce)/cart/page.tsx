@@ -5,12 +5,12 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CartItem } from "@/components/cart-item";
-import { useCart } from "@/contexts/cart-context";
+import { useCart } from "@/hooks/use-cart";
 
 export default function CartPage() {
-  const { state, clearCart } = useCart();
+  const { items, totalItems, totalPrice, clearCart } = useCart();
 
-  if (state.items.length === 0) {
+  if (items.length === 0) {
     return (
       <div className="container mx-auto py-8">
         <div className="max-w-2xl mx-auto text-center">
@@ -49,7 +49,7 @@ export default function CartPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
-                  Productos ({state.totalItems})
+                  Productos ({totalItems})
                   <Button
                     variant="ghost"
                     size="sm"
@@ -62,7 +62,7 @@ export default function CartPage() {
               </CardHeader>
               <CardContent className="p-0">
                 <div className="divide-y">
-                  {state.items.map((item) => (
+                  {items.map((item) => (
                     <div key={item.id} className="p-6">
                       <CartItem item={item} />
                     </div>
@@ -80,8 +80,8 @@ export default function CartPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex justify-between text-sm">
-                  <span>Subtotal ({state.totalItems} productos)</span>
-                  <span>${state.totalPrice.toFixed(2)}</span>
+                  <span>Subtotal ({totalItems} productos)</span>
+                  <span>${totalPrice.toFixed(2)}</span>
                 </div>
                 
                 <div className="flex justify-between text-sm">
@@ -92,7 +92,7 @@ export default function CartPage() {
                 <div className="border-t pt-4">
                   <div className="flex justify-between text-lg font-semibold">
                     <span>Total</span>
-                    <span>${state.totalPrice.toFixed(2)}</span>
+                    <span>${totalPrice.toFixed(2)}</span>
                   </div>
                 </div>
 
