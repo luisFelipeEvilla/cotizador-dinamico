@@ -18,8 +18,6 @@ import {
 interface FilterSidebarProps {
   categories: any[];
   categoriesLoading: boolean;
-  searchTerm: string;
-  setSearchTerm: (value: string) => void;
   categoryFilter: string;
   setCategoryFilter: (value: string) => void;
   sortBy: string;
@@ -45,8 +43,6 @@ const sortOptions = [
 export function FilterSidebar({
   categories,
   categoriesLoading,
-  searchTerm,
-  setSearchTerm,
   categoryFilter,
   setCategoryFilter,
   sortBy,
@@ -79,10 +75,10 @@ export function FilterSidebar({
   };
 
   const sidebarContent = (
-    <div className="space-y-4 border-r border-gray-200 h-screen sticky top-0">
+    <div className="h-screen space-y-3 border-r border-gray-200 sticky top-4">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-2">
-        <h2 className="text-lg font-semibold">Filtros</h2>
+      <div className="flex items-center justify-between px-3 pt-2">
+        <h2 className="text-base font-semibold">Filtros</h2>
         <div className="flex items-center gap-2">
           {hasActiveFilters && (
             <Button
@@ -111,7 +107,7 @@ export function FilterSidebar({
         onOpenChange={() => toggleSection("category")}
       >
         <CollapsibleTrigger asChild>
-          <CardHeader className="pb-2 cursor-pointer hover:bg-gray-50">
+          <CardHeader className="pb-2 px-3 cursor-pointer hover:bg-gray-50">
             <CardTitle className="text-sm flex items-center justify-between">
               Categorías
               {expandedSections.category ? (
@@ -123,7 +119,7 @@ export function FilterSidebar({
           </CardHeader>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <CardContent className="pt-0">
+          <CardContent className="pt-0 px-3">
             <div className="space-y-2 max-h-60 overflow-y-auto">
               <div className="flex items-center space-x-2">
                 <Checkbox
@@ -174,7 +170,7 @@ export function FilterSidebar({
         onOpenChange={() => toggleSection("price")}
       >
         <CollapsibleTrigger asChild>
-          <CardHeader className="pb-2 cursor-pointer hover:bg-gray-50">
+          <CardHeader className="pb-2 px-3 cursor-pointer hover:bg-gray-50">
             <CardTitle className="text-sm flex items-center justify-between">
               Rango de Precios
               {expandedSections.price ? (
@@ -186,7 +182,7 @@ export function FilterSidebar({
           </CardHeader>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <CardContent className="pt-0 space-y-4">
+          <CardContent className="pt-0 space-y-4 px-3">
             <div className="space-y-2">
               <Slider
                 value={priceRange}
@@ -252,7 +248,7 @@ export function FilterSidebar({
         onOpenChange={() => toggleSection("sort")}
       >
         <CollapsibleTrigger asChild>
-          <CardHeader className="pb-2 cursor-pointer hover:bg-gray-50">
+          <CardHeader className="pb-2 px-3 cursor-pointer hover:bg-gray-50">
             <CardTitle className="text-sm flex items-center justify-between">
               Ordenar por
               {expandedSections.sort ? (
@@ -264,7 +260,7 @@ export function FilterSidebar({
           </CardHeader>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <CardContent className="pt-0">
+          <CardContent className="pt-0 px-3">
             <div className="space-y-2">
               {sortOptions.map((option) => (
                 <div key={option.value} className="flex items-center space-x-2">
@@ -291,7 +287,7 @@ export function FilterSidebar({
   return (
     <>
       {/* Desktop Sidebar */}
-      <div className="hidden lg:block w-80 flex-shrink-0">{sidebarContent}</div>
+      <div className="hidden lg:block w-62 px-2 flex-shrink-0">{sidebarContent}</div>
 
       {/* Mobile Drawer */}
       {isOpen && (

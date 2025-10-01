@@ -70,9 +70,9 @@ export function ProductCard({
     return (
       <Link href={`/products/${product._id}`}>
         <Card className="group hover:shadow-lg transition-shadow cursor-pointer">
-          <div className="flex gap-4 p-4">
+          <div className="flex gap-3 p-3">
             {/* Imagen */}
-            <div className="relative w-24 h-24 flex-shrink-0 overflow-hidden rounded-lg">
+            <div className="relative w-16 h-16 flex-shrink-0 overflow-hidden rounded-lg">
               {product.images && product.images.length > 0 ? (
                 <Image
                   src={`${CLOUD_FRONT_DOMAIN}/${(product.images[0] as any).key}`}
@@ -97,7 +97,7 @@ export function ProductCard({
 
             {/* Contenido */}
             <div className="flex-1 min-w-0">
-              <div className="space-y-2">
+              <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary" className="text-xs">
                     {getCategoryLabel(product.category)}
@@ -109,19 +109,19 @@ export function ProductCard({
                   )}
                 </div>
                 
-                <h3 className="font-semibold text-lg line-clamp-1">
+                <h3 className="font-semibold text-sm line-clamp-1">
                   {product.name}
                 </h3>
                 
                 {product.description && (
-                  <p className="text-sm text-muted-foreground line-clamp-2">
+                  <p className="text-xs text-muted-foreground line-clamp-1">
                     {product.description}
                   </p>
                 )}
 
                 <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <p className="text-xl font-bold text-primary">
+                  <div className="space-y-0.5">
+                    <p className="text-lg font-bold text-primary">
                       {getPriceRange(product.variants)}
                     </p>
                     <p className="text-xs text-muted-foreground">
@@ -160,7 +160,7 @@ export function ProductCard({
                                 handleAddToCart(product, variantIndex);
                               }}
                               disabled={quantityInCart >= variant.stock}
-                              className="h-8 px-3"
+                              className="h-7 px-2 text-xs"
                             >
                               <ShoppingCart className="h-3 w-3 mr-1" />
                               {quantityInCart > 0
@@ -182,9 +182,9 @@ export function ProductCard({
   }
 
   return (
-    <Link href={`/products/${product._id}`}>
-      <Card className="group hover:shadow-lg transition-shadow cursor-pointer">
-        <div className="relative aspect-square overflow-hidden rounded-t-lg">
+    <Link href={`/products/${product._id}`} className="w-fit">
+      <Card className="group hover:shadow-lg transition-shadow cursor-pointer w-48 sm:w-52 md:w-56 lg:w-60 xl:w-64">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-t-lg">
           {product.images && product.images.length > 0 ? (
             <Image
               src={`${CLOUD_FRONT_DOMAIN}/${(product.images[0] as any).key}`}
@@ -207,24 +207,24 @@ export function ProductCard({
           )}
         </div>
 
-        <CardContent className="p-4 space-y-3">
+        <CardContent className="p-3 space-y-2">
           <div className="space-y-1">
             <Badge variant="secondary" className="text-xs">
               {getCategoryLabel(product.category)}
             </Badge>
-            <h3 className="font-semibold text-lg line-clamp-2">
+            <h3 className="font-semibold text-sm line-clamp-2">
               {product.name}
             </h3>
             {product.description && (
-              <p className="text-sm text-muted-foreground line-clamp-2">
+              <p className="text-xs text-muted-foreground line-clamp-2">
                 {product.description}
               </p>
             )}
           </div>
 
           <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <p className="text-2xl font-bold text-primary">
+            <div className="space-y-0.5">
+              <p className="text-lg font-bold text-primary">
                 {getPriceRange(product.variants)}
               </p>
               <p className="text-xs text-muted-foreground">
@@ -234,9 +234,9 @@ export function ProductCard({
           </div>
 
           {showQuickAdd && (
-            <div className="space-y-2">
+            <div className="space-y-1">
               {availableVariants.length > 0 ? (
-                <div className="space-y-2">
+                <div className="space-y-1">
                   {availableVariants
                     .slice(0, maxVariants)
                     .map((variant, index) => {
@@ -251,20 +251,20 @@ export function ProductCard({
                       return (
                         <div
                           key={index}
-                          className="flex items-center justify-between text-sm"
+                          className="flex items-center justify-between text-xs"
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1">
                             {variant.size && (
-                              <Badge variant="outline" className="text-xs">
+                              <Badge variant="outline" className="text-xs px-1 py-0">
                                 {variant.size}
                               </Badge>
                             )}
                             {variant.color && (
-                              <Badge variant="outline" className="text-xs">
+                              <Badge variant="outline" className="text-xs px-1 py-0">
                                 {variant.color}
                               </Badge>
                             )}
-                            <span className="font-medium">
+                            <span className="font-medium text-xs">
                               ${variant.price.toFixed(2)}
                             </span>
                           </div>
@@ -277,7 +277,7 @@ export function ProductCard({
                               handleAddToCart(product, variantIndex);
                             }}
                             disabled={quantityInCart >= variant.stock}
-                            className="h-8 px-3"
+                            className="h-6 px-2 text-xs"
                           >
                             <ShoppingCart className="h-3 w-3 mr-1" />
                             {quantityInCart > 0
@@ -293,7 +293,7 @@ export function ProductCard({
                       <Button
                         variant="outline"
                         size="sm"
-                        className="w-full"
+                        className="w-full h-7 text-xs"
                         onClick={(e) => e.stopPropagation()}
                       >
                         Ver más opciones
@@ -302,7 +302,7 @@ export function ProductCard({
                   )}
                 </div>
               ) : (
-                <Button disabled className="w-full">
+                <Button disabled className="w-full h-7 text-xs">
                   Sin Stock
                 </Button>
               )}

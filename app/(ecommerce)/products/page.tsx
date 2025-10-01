@@ -134,8 +134,6 @@ export default function ProductsPage() {
       <FilterSidebar
         categories={categories}
         categoriesLoading={categoriesLoading}
-        searchTerm={searchTerm}
-        setSearchTerm={setSearchTerm}
         categoryFilter={categoryFilter}
         setCategoryFilter={setCategoryFilter}
         sortBy={sortBy}
@@ -149,6 +147,7 @@ export default function ProductsPage() {
         isOpen={showFilters}
         onClose={() => setShowFilters(false)}
       />
+
       <div className="container mx-auto py-8">
         {/* Header */}
         <div className="text-center space-y-2 mb-8">
@@ -247,7 +246,7 @@ export default function ProductsPage() {
               <div
                 className={
                   viewMode === "grid"
-                    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6"
+                    ? "grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-4"
                     : "space-y-4"
                 }
               >
