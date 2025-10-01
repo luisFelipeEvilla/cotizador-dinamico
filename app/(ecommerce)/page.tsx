@@ -1,7 +1,8 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { ArrowRight, Zap } from "lucide-react"
+import { ArrowRight, Zap, List, ShoppingCart } from "lucide-react"
+import { QuotesList } from "@/components/quotes-list"
 import type { Quote, QuoteItem } from "@/lib/types"
 
 // --- Función para generar datos de cotización aleatorios ---
@@ -53,16 +54,18 @@ export default function HomePage() {
   const staticQuoteToken = "a1b2c3d4-e5f6-7890-g1h2-i3j4k5l6m7n8"
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-muted/40">
-      <Card className="w-full max-w-md text-center">
-        <CardHeader>
-          <CardTitle className="text-3xl">Bienvenido a Cotizador Pro</CardTitle>
-          <CardDescription>
-            Puedes ver una cotización de ejemplo estática o generar una nueva cotización aleatoria cada vez que
-            recargues esta página.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+    <div className="min-h-screen bg-muted/40">
+      <div className="container mx-auto px-4 py-8">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold mb-4">Cotizador Pro</h1>
+          <p className="text-lg text-muted-foreground mb-6">
+            Gestiona y visualiza todas tus cotizaciones de manera eficiente
+          </p>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="flex flex-wrap justify-center gap-4 mb-8">
           <Button asChild size="lg">
             <Link href={`/quote/${staticQuoteToken}`}>
               Ver Cotización de Ejemplo
@@ -75,8 +78,23 @@ export default function HomePage() {
               <Zap className="ml-2 h-5 w-5" />
             </Link>
           </Button>
-        </CardContent>
-      </Card>
+          <Button asChild size="lg" variant="outline">
+            <Link href="/products">
+              Ver Productos
+              <ShoppingCart className="ml-2 h-5 w-5" />
+            </Link>
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <Link href="/cart">
+              Mi Carrito
+              <List className="ml-2 h-5 w-5" />
+            </Link>
+          </Button>
+        </div>
+
+        {/* Quotes List */}
+        <QuotesList />
+      </div>
     </div>
   )
 }
