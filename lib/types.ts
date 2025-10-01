@@ -47,7 +47,6 @@ export interface CustomizationGroup {
 export interface CartItem {
   id: string
   productId: string
-  variantIndex: number
   name: string
   sku: string
   size?: string
@@ -65,14 +64,6 @@ export interface Cart {
 }
 
 // Tipos para productos en el catálogo
-export interface ProductVariant {
-  size?: string;
-  color?: string;
-  price: number;
-  stock: number;
-  isActive: boolean;
-}
-
 export interface Product {
   _id: string;
   name: string;
@@ -80,7 +71,10 @@ export interface Product {
   sku: string;
   category: string;
   brand?: string;
-  variants: ProductVariant[];
+  size?: string;
+  color?: string;
+  price: number;
+  stock: number;
   images?: string[];
   tags?: string[];
   isActive: boolean;

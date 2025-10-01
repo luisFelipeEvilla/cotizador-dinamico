@@ -1,8 +1,10 @@
-import mongoose from 'mongoose';
-import { mongoConnectionString, mongoDatabaseName } from './config';
+import mongoose from "mongoose";
+import { mongoConnectionString, mongoDatabaseName } from "./config";
 
 if (!mongoConnectionString) {
-  throw new Error('Please define the MONGODB_URI environment variable inside .env.local');
+  throw new Error(
+    "Please define the MONGODB_URI environment variable inside .env"
+  );
 }
 
 let isConnected = false;
@@ -18,9 +20,9 @@ async function connectDB() {
       dbName: mongoDatabaseName,
     });
     isConnected = true;
-    console.log('MongoDB connected successfully');
+    console.log("MongoDB connected successfully");
   } catch (error) {
-    console.error('MongoDB connection error:', error);
+    console.error("MongoDB connection error:", error);
     throw error;
   }
 }

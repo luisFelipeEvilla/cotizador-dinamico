@@ -14,13 +14,10 @@ export interface IProduct extends Document {
   sku: string;
   category: string;
   brand?: string;
-  variants: {
-    size?: string;
-    color?: string;
-    price: number;
-    stock: number;
-    isActive: boolean;
-  }[];
+  size?: string;
+  color?: string;
+  price: number;
+  stock: number;
   images?: IProductImage[];
   tags?: string[];
   isActive: boolean;
@@ -55,31 +52,25 @@ const ProductSchema = new Schema<IProduct>({
     type: String,
     trim: true
   },
-  variants: [{
-    size: {
-      type: String,
-      trim: true
-    },
-    color: {
-      type: String,
-      trim: true
-    },
-    price: {
-      type: Number,
-      required: [true, 'El precio es requerido'],
-      min: [0, 'El precio no puede ser negativo']
-    },
-    stock: {
-      type: Number,
-      required: [true, 'El stock es requerido'],
-      min: [0, 'El stock no puede ser negativo'],
-      default: 0
-    },
-    isActive: {
-      type: Boolean,
-      default: true
-    }
-  }],
+  size: {
+    type: String,
+    trim: true
+  },
+  color: {
+    type: String,
+    trim: true
+  },
+  price: {
+    type: Number,
+    required: [true, 'El precio es requerido'],
+    min: [0, 'El precio no puede ser negativo']
+  },
+  stock: {
+    type: Number,
+    required: [true, 'El stock es requerido'],
+    min: [0, 'El stock no puede ser negativo'],
+    default: 0
+  },
   images: [{
     id: {
       type: String,

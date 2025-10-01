@@ -39,7 +39,7 @@ import {
 } from "@/hooks/use-products-query";
 import { useState } from "react";
 import { useCategoriesQuery } from "@/hooks/use-products-query";
-import { Product, ProductVariant } from "@/lib/types";
+import { Product } from "@/lib/types";
 
 export default function ProductsPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -88,17 +88,15 @@ export default function ProductsPage() {
     return categories.find((cat: any) => cat.name === category)?.name || category;
   };
 
-  const getTotalStock = (variants: ProductVariant[]) => {
-    return variants.reduce((total, variant) => total + variant.stock, 0);
-  };
-
-  const getPriceRange = (variants: ProductVariant[]) => {
-    const prices = variants.map((variant) => variant.price);
-    const min = Math.min(...prices);
-    const max = Math.max(...prices);
-    return min === max
-      ? `$${min.toFixed(2)}`
-      : `$${min.toFixed(2)} - $${max.toFixed(2)}`;
+  const getProductDisplayInfo = (product: Product) => {
+    const sizeColor = [product.size, product.color]
+      .filter(val => val && val !== "none")
+      .join(' - ');
+    return {
+      sizeColor: sizeColor || 'Sin especificar',
+      stock: product.stock,
+      price: `$${product.price.toFixed(2)}`
+    };
   };
 
   return (
@@ -187,6 +185,7 @@ export default function ProductsPage() {
                   <TableHead>Producto</TableHead>
                   <TableHead>SKU</TableHead>
                   <TableHead>Categoría</TableHead>
+                  <TableHead>Talla/Color</TableHead>
                   <TableHead>Stock</TableHead>
                   <TableHead>Precio</TableHead>
                   <TableHead>Estado</TableHead>
@@ -194,79 +193,97 @@ export default function ProductsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {products.map((product) => (
-                  <TableRow key={product._id}>
-                    <TableCell>
-                      <div>
-                        <div className="font-medium">{product.name}</div>
-                        {product.description && (
-                          <div className="text-sm text-muted-foreground">
-                            {product.description}
-                          </div>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <code className="bg-muted px-2 py-1 rounded text-sm">
-                        {product.sku}
-                      </code>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">
-                        {getCategoryLabel(product.category)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{getTotalStock(product.variants)}</TableCell>
-                    <TableCell>{getPriceRange(product.variants)}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={product.isActive ? "default" : "secondary"}
-                      >
-                        {product.isActive ? "Activo" : "Inactivo"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Link href={`/admin/products/${product._id}`}>
-                          <Button variant="ghost" size="sm">
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                        </Link>
-                        <Link href={`/admin/products/${product._id}/edit`}>
-                          <Button variant="ghost" size="sm">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                        </Link>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
+                {products.map((product) => {
+                  const displayInfo = getProductDisplayInfo(product);
+                  return (
+                    <TableRow key={product._id}>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium">{product.name}</div>
+                          {product.description && (
+                            <div className="text-sm text-muted-foreground">
+                              {product.description}
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <code className="bg-muted px-2 py-1 rounded text-sm">
+                          {product.sku}
+                        </code>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">
+                          {getCategoryLabel(product.category)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-sm text-muted-foreground">
+                          {displayInfo.sizeColor}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className={`font-medium ${
+                          displayInfo.stock === 0 ? 'text-red-600' : 
+                          displayInfo.stock < 10 ? 'text-yellow-600' : 
+                          'text-green-600'
+                        }`}>
+                          {displayInfo.stock}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-medium">{displayInfo.price}</span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={product.isActive ? "default" : "secondary"}
+                        >
+                          {product.isActive ? "Activo" : "Inactivo"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Link href={`/admin/products/${product._id}`}>
                             <Button variant="ghost" size="sm">
-                              <Trash2 className="h-4 w-4" />
+                              <Eye className="h-4 w-4" />
                             </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>
-                                ¿Estás seguro?
-                              </AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Esta acción no se puede deshacer. Se eliminará
-                                permanentemente el producto "{product.name}".
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={() => handleDelete(product._id)}
-                              >
-                                Eliminar
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                          </Link>
+                          <Link href={`/admin/products/${product._id}/edit`}>
+                            <Button variant="ghost" size="sm">
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                          </Link>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="sm">
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>
+                                  ¿Estás seguro?
+                                </AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Esta acción no se puede deshacer. Se eliminará
+                                  permanentemente el producto "{product.name}".
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => handleDelete(product._id)}
+                                >
+                                  Eliminar
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           )}

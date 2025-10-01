@@ -17,13 +17,11 @@ interface Product {
   sku: string;
   category: string;
   brand?: string;
-  variants: {
-    size?: string;
-    color?: string;
-    price: number;
-    stock: number;
-    isActive: boolean;
-  }[];
+  size?: string;
+  color?: string;
+  price: number;
+  stock: number;
+  isActive: boolean;
   images?: {
     id: string;
     url: string;
@@ -32,7 +30,6 @@ interface Product {
     isMain?: boolean;
   }[];
   tags?: string[];
-  isActive: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -164,18 +161,13 @@ export default function EditProductPage() {
           sku: productData.sku,
           category: productData.category,
           brand: productData.brand || "",
-          variants: productData.variants.length > 0 ? productData.variants : [
-            {
-              size: "",
-              color: "",
-              price: 0,
-              stock: 0,
-              isActive: true,
-            },
-          ],
           tags: productData.tags || [],
           images: productData.images || [],
           isActive: productData.isActive,
+          size: productData.size || "none",
+          color: productData.color || "none",
+          price: productData.price,
+          stock: productData.stock,
         }}
         productId={productId}
         isSubmitting={isLoading}

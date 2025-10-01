@@ -3,28 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import { ProductFormData, ProductImage } from '@/lib/schemas';
-
-// Tipos para las respuestas
-interface Product {
-  _id: string;
-  name: string;
-  description?: string;
-  sku: string;
-  category: string;
-  brand?: string;
-  variants: {
-    size?: string;
-    color?: string;
-    price: number;
-    stock: number;
-    isActive: boolean;
-  }[];
-  images?: string[];
-  tags?: string[];
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+import { Product } from '@/lib/types';
 
 interface ProductListParams {
   page?: number;
