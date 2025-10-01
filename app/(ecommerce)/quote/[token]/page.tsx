@@ -385,8 +385,13 @@ function QuotePageContent() {
       case "selectingPayment":
         return (
           <PaymentMethodSelection
-            onSelectWebpay={goToPayment}
-            onSelectTransfer={handleTransferConfirmation}
+            onSelectMethod={(methodType, proofFile) => {
+              if (methodType === 'webpay') {
+                goToPayment();
+              } else if (methodType === 'transfer' || methodType === 'check') {
+                handleTransferConfirmation();
+              }
+            }}
           />
         );
       case "awaitingConfirmation":

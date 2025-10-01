@@ -70,6 +70,27 @@ export const loginSchema = z.object({
   password: z.string().min(1, "La contraseña es requerida"),
 });
 
+// Schema para método de pago
+export const paymentMethodSchema = z.object({
+  name: z.string().min(1, "El nombre es requerido").max(50, "Máximo 50 caracteres"),
+  type: z.enum(["webpay", "transfer", "check"], {
+    required_error: "El tipo es requerido",
+  }),
+  displayName: z.string().min(1, "El nombre de visualización es requerido").max(100, "Máximo 100 caracteres"),
+  icon: z.string().min(1, "El icono es requerido"),
+  isActive: z.boolean().default(true),
+  requiresProof: z.boolean().default(false),
+  sortOrder: z.number().default(0),
+});
+
+// Schema para actualizar método de pago
+export const updatePaymentMethodSchema = paymentMethodSchema.partial().extend({
+  name: z.string().min(1, "El nombre es requerido").max(50, "Máximo 50 caracteres").optional(),
+  type: z.enum(["webpay", "transfer", "check"]).optional(),
+  displayName: z.string().min(1, "El nombre de visualización es requerido").max(100, "Máximo 100 caracteres").optional(),
+  icon: z.string().min(1, "El icono es requerido").optional(),
+});
+
 // Tipos TypeScript derivados de los schemas
 export type ProductFormData = z.infer<typeof productSchema>;
 export type ProductImage = z.infer<typeof productImageSchema>;
@@ -80,3 +101,5 @@ export type CategoryData = z.infer<typeof categorySchema>;
 export type UserData = z.infer<typeof userSchema>;
 export type UpdateUserData = z.infer<typeof updateUserSchema>;
 export type LoginData = z.infer<typeof loginSchema>;
+export type PaymentMethodData = z.infer<typeof paymentMethodSchema>;
+export type UpdatePaymentMethodData = z.infer<typeof updatePaymentMethodSchema>;

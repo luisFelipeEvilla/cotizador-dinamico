@@ -13,7 +13,8 @@ import {
   User,
   ChevronDown,
   Tag,
-  Building2
+  Building2,
+  CreditCard
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,11 @@ const adminNavigation = [
     name: "Categorías",
     href: "/admin/categories",
     icon: Tag,
+  },
+  {
+    name: "Métodos de Pago",
+    href: "/admin/payment-methods",
+    icon: CreditCard,
   },
   {
     name: "Usuarios",
