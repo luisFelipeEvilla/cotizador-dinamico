@@ -2,7 +2,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { ArrowRight, Zap, List, ShoppingCart } from "lucide-react"
-import { QuotesList } from "@/components/quotes-list"
+import { QuotesList } from "@/components/quote/quotes-list"
 import type { Quote, QuoteItem } from "@/lib/types"
 
 // --- Función para generar datos de cotización aleatorios ---

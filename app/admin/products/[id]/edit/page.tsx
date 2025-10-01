@@ -6,7 +6,7 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ProductForm } from "@/components/product-form";
+import { ProductForm } from "@/components/product/product-form";
 import { ProductFormData } from "@/lib/schemas";
 import { useProducts } from "@/hooks/use-products";
 

@@ -10,14 +10,14 @@ import type {
 } from "@/lib/types";
 import { cartToQuote } from "@/lib/types";
 import { useCartById } from "@/hooks/use-cart-by-id";
-import { QuoteDetails } from "@/components/quote-details";
-import { QuoteAssistant } from "@/components/quote-assistant";
+import { QuoteDetails } from "@/components/quote/quote-details";
+import { QuoteAssistant } from "@/components/quote/quote-assistant";
 import { SatisfactionSurvey } from "@/components/satisfaction-survey";
 import { PaymentMethodSelection } from "@/components/payment-method-selection";
 import { GroupCustomizationForm } from "@/components/group-customization-form";
 import { CustomizationSummary } from "@/components/customization-summary";
 import { FinalCustomizationDetails } from "@/components/final-customization-details";
-import { QuoteProgress, QuoteNavigation } from "@/components/quote-progress";
+import { QuoteProgress, QuoteNavigation } from "@/components/quote/quote-progress";
 import { Button } from "@/components/ui/button";
 import {
   Card,

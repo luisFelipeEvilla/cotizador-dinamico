@@ -33,7 +33,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CartIcon } from "@/components/cart-icon";
+import { CartIcon } from "@/components/cart/cart-icon";
 import { SearchBar } from "@/components/search-bar";
 import { useCompanyConfig } from "@/hooks/use-company-config";
 

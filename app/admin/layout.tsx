@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import { AdminSidebar } from "@/components/admin-sidebar";
-import { AdminTopbar } from "@/components/admin-topbar";
+import { AdminSidebar } from "@/components/layout/admin-sidebar";
+import { AdminTopbar } from "@/components/layout/admin-topbar";
 
 export default function AdminLayout({
   children,

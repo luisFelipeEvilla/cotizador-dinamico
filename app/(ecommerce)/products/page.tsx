@@ -10,7 +10,7 @@ import {
   useProductsQuery,
   useCategoriesQuery,
 } from "@/hooks/use-products-query";
-import { ProductCard } from "@/components/product-card";
+import { ProductCard } from "@/components/product/product-card";
 import { useCart } from "@/hooks/use-cart";
 import { FilterSidebar } from "@/components/filter-sidebar";
 

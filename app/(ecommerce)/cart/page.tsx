@@ -4,7 +4,7 @@ import { ShoppingCart, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CartItem } from "@/components/cart-item";
+import { CartItem } from "@/components/cart/cart-item";
 import { GenerateQuoteLink } from "@/components/generate-quote-link";
 import { useCart } from "@/hooks/use-cart";
 

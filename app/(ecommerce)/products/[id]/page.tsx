@@ -14,12 +14,12 @@ import { useProductQuery } from "@/hooks/use-products-query";
 import { useActiveCategories } from "@/hooks/use-categories";
 
 // Componentes
-import { ImageGallery } from "@/components/product-image-gallery";
-import { ProductHeader } from "@/components/product-header";
-import { ProductPrice } from "@/components/product-price";
+import { ImageGallery } from "@/components/product/product-image-gallery";
+import { ProductHeader } from "@/components/product/product-header";
+import { ProductPrice } from "@/components/product/product-price";
 import { VariantSelector } from "@/components/variant-selector";
-import { CartActions } from "@/components/cart-actions";
-import { ProductInfo } from "@/components/product-info";
+import { CartActions } from "@/components/cart/cart-actions";
+import { ProductInfo } from "@/components/product/product-info";
 
 export default function ProductDetailsPage() {
   const router = useRouter();

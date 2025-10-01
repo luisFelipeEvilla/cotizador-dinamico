@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { ProductImageUpload } from "@/components/product-image-upload";
+import { ProductImageUpload } from "@/components/product/product-image-upload";
 import { productSchema, ProductFormData } from "@/lib/schemas";
 
 interface Category {

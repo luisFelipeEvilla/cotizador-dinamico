@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { ProductForm } from "@/components/product-form";
+import { ProductForm } from "@/components/product/product-form";
 import { ProductFormData } from "@/lib/schemas";
 import { useProducts } from "@/hooks/use-products";
 
