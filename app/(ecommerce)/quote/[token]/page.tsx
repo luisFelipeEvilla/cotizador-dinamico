@@ -6,7 +6,10 @@ import type {
   Quote,
   CustomizationGroup,
   CustomizationSettings,
+  Cart,
 } from "@/lib/types";
+import { cartToQuote } from "@/lib/types";
+import { useCartById } from "@/hooks/use-cart-by-id";
 import { QuoteDetails } from "@/components/quote-details";
 import { QuoteAssistant } from "@/components/quote-assistant";
 import { SatisfactionSurvey } from "@/components/satisfaction-survey";
@@ -46,66 +49,6 @@ import { useIsMobile } from "@/hooks/use-is-mobile";
 import Image from "next/image";
 import Link from "next/link";
 
-const STATIC_QUOTE_TOKEN = "a1b2c3d4-e5f6-7890-g1h2-i3j4k5l6m7n8";
-
-const exampleQuote: Quote = {
-  id: "QT-2024-001",
-  customer: { name: "Juan Pérez" },
-  items: [
-    {
-      id: "prod-01",
-      sku: "TS-COT-BLU-M",
-      name: "Camiseta de Algodón Premium",
-      price: 25.0,
-      size: "M",
-      color: "Azul",
-      quantity: 2,
-      imageUrl: "/placeholder.svg?width=64&height=64",
-    },
-    {
-      id: "prod-02-sub",
-      sku: "JN-MDN-BLK-32",
-      name: "Jeans Modernos Slim Fit",
-      price: 55.0,
-      size: "32",
-      color: "Negro",
-      quantity: 1,
-      imageUrl: "/placeholder.svg?width=64&height=64",
-      substitutedFrom: { sku: "JN-CLS-BLK-32", name: "Jeans Clásicos" },
-    },
-    {
-      id: "prod-03",
-      sku: "SNK-SPT-WHT-42",
-      name: "Zapatillas Deportivas",
-      price: 89.99,
-      size: "42",
-      color: "Blanco",
-      quantity: 1,
-      imageUrl: "/placeholder.svg?width=64&height=64",
-    },
-    {
-      id: "prod-04-new",
-      sku: "HD-GRY-L",
-      name: "Sudadera con Capucha",
-      price: 45.5,
-      size: "L",
-      color: "Gris",
-      quantity: 1,
-      imageUrl: "/placeholder.svg?width=64&height=64",
-    },
-  ],
-  unavailableItems: [
-    {
-      id: "prod-04",
-      sku: "JKT-LTH-BLK-L",
-      name: "Chaqueta de Cuero",
-      size: "L",
-      color: "Negro",
-      imageUrl: "/placeholder.svg?width=64&height=64",
-    },
-  ],
-  status: "Pendiente",
-};
 
 type AppState =
   | "viewing"
@@ -133,23 +76,21 @@ function QuotePageContent() {
   const params = useParams();
   const token = params.token as string;
 
-  // --- INICIO: Lógica para decodificar el payload de la URL ---
-  useEffect(() => {
-    if (token === STATIC_QUOTE_TOKEN) {
-      setQuote(exampleQuote);
-      return;
-    }
+  // Usar el hook para obtener el carrito por ID
+  const { cart, isLoading: cartLoading, error: cartError } = useCartById(token);
 
-    try {
-      const decodedJson = Buffer.from(token, "base64").toString("utf8");
-      const parsedQuote = JSON.parse(decodedJson) as Quote;
-      setQuote(parsedQuote);
-    } catch (error) {
-      console.error("Error al decodificar la cotización desde la URL:", error);
-      setQuote(null); // Marcar como inválido si hay un error
+  // --- INICIO: Lógica para convertir carrito a cotización ---
+  useEffect(() => {
+    if (cart) {
+      // Convertir carrito a cotización
+      const convertedQuote = cartToQuote(cart, "Cliente");
+      setQuote(convertedQuote);
+    } else if (cartError) {
+      // Si hay error, marcar como inválido
+      setQuote(null);
     }
-  }, [token]);
-  // --- FIN: Lógica para decodificar el payload de la URL ---
+  }, [cart, cartError, token]);
+  // --- FIN: Lógica para convertir carrito a cotización ---
 
   const total = useMemo(() => {
     if (!quote) return 0;
@@ -204,18 +145,39 @@ function QuotePageContent() {
     }
   }, [searchParams, appState, handlePaymentSuccess]);
 
-  if (!quote) {
+  // Mostrar loading mientras se carga el carrito
+  if (cartLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-muted/40">
+        <Card className="w-full max-w-md text-center p-8">
+          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-primary mx-auto mb-4"></div>
+          <CardHeader>
+            <CardTitle className="text-2xl">Cargando cotización...</CardTitle>
+            <CardDescription>
+              Obteniendo los productos de tu carrito
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
+  // Mostrar error si no se puede cargar el carrito
+  if (cartError || !quote) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-muted/40">
         <Card className="w-full max-w-md text-center p-8">
           <ShieldX className="mx-auto h-16 w-16 text-red-500 mb-4" />
           <CardHeader>
             <CardTitle className="text-2xl text-red-600">
-              Cotización no válida
+              {cartError === "Carrito no encontrado"
+                ? "Carrito no encontrado"
+                : "Cotización no válida"}
             </CardTitle>
             <CardDescription>
-              El enlace a la cotización no es válido o está corrupto. Por favor,
-              genera uno nuevo desde la página de inicio.
+              {cartError === "Carrito no encontrado"
+                ? "El carrito especificado no existe o ha expirado."
+                : "El enlace a la cotización no es válido o está corrupto. Por favor, genera uno nuevo desde la página de inicio."}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -282,22 +244,28 @@ function QuotePageContent() {
       setAppState(newState);
       return;
     }
-    
-    if (newState === "editing" && (appState === "viewing" || appState === "grouping")) {
+
+    if (
+      newState === "editing" &&
+      (appState === "viewing" || appState === "grouping")
+    ) {
       setAppState(newState);
       return;
     }
-    
-    if (newState === "summary" && (appState === "grouping" || appState === "configuringGroup")) {
+
+    if (
+      newState === "summary" &&
+      (appState === "grouping" || appState === "configuringGroup")
+    ) {
       setAppState(newState);
       return;
     }
-    
+
     if (newState === "selectingPayment" && appState === "summary") {
       setAppState(newState);
       return;
     }
-    
+
     // Para otros casos, permitir navegación hacia atrás
     if (getStepIndex(newState) < getStepIndex(appState)) {
       setAppState(newState);
@@ -305,12 +273,24 @@ function QuotePageContent() {
   };
 
   const getStepIndex = (state: AppState): number => {
-    const steps = ["viewing", "editing", "grouping", "configuringGroup", "summary", "selectingPayment", "awaitingConfirmation", "paid"];
+    const steps = [
+      "viewing",
+      "editing",
+      "grouping",
+      "configuringGroup",
+      "summary",
+      "selectingPayment",
+      "awaitingConfirmation",
+      "paid",
+    ];
     return steps.indexOf(state);
   };
 
   const canGoBack = getStepIndex(appState) > 0;
-  const canGoForward = getStepIndex(appState) < 7 && appState !== "paid" && appState !== "awaitingConfirmation";
+  const canGoForward =
+    getStepIndex(appState) < 7 &&
+    appState !== "paid" &&
+    appState !== "awaitingConfirmation";
 
   const ActionButtons = () => (
     <div className="flex gap-2">
@@ -404,7 +384,7 @@ function QuotePageContent() {
       if (appState === "paid" || appState === "awaitingConfirmation") {
         return null;
       }
-      
+
       return (
         <QuoteProgress
           currentState={appState}
@@ -420,7 +400,7 @@ function QuotePageContent() {
       if (appState === "paid" || appState === "awaitingConfirmation") {
         return null;
       }
-      
+
       return (
         <QuoteNavigation
           currentState={appState}
@@ -471,9 +451,12 @@ function QuotePageContent() {
             {renderProgressBar()}
             <PaymentMethodSelection
               onSelectMethod={(methodType, proofFile) => {
-                if (methodType === 'webpay') {
+                if (methodType === "webpay") {
                   goToPayment();
-                } else if (methodType === 'transfer' || methodType === 'check') {
+                } else if (
+                  methodType === "transfer" ||
+                  methodType === "check"
+                ) {
                   handleTransferConfirmation();
                 }
               }}

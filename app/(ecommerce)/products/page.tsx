@@ -80,23 +80,19 @@ export default function ProductsPage() {
   // Calcular rango de precios dinámico basado en los productos
   const minPrice = useMemo(() => {
     if (!products.length) return 0;
-    return Math.min(...products.flatMap((p) => p.variants.map((v) => v.price)));
+    return Math.min(...products.map((p) => p.price || 0));
   }, [products]);
 
   const maxPrice = useMemo(() => {
     if (!products.length) return 1000;
-    return Math.max(...products.flatMap((p) => p.variants.map((v) => v.price)));
+    return Math.max(...products.map((p) => p.price || 0));
   }, [products]);
 
   // Actualizar rango de precios cuando cambien los productos
   useMemo(() => {
     if (products.length > 0) {
-      const newMinPrice = Math.min(
-        ...products.flatMap((p) => p.variants.map((v) => v.price))
-      );
-      const newMaxPrice = Math.max(
-        ...products.flatMap((p) => p.variants.map((v) => v.price))
-      );
+      const newMinPrice = Math.min(...products.map((p) => p.price || 0));
+      const newMaxPrice = Math.max(...products.map((p) => p.price || 0));
       if (priceRange[0] === 0 && priceRange[1] === 1000) {
         setPriceRange([newMinPrice, newMaxPrice]);
       }
@@ -256,7 +252,6 @@ export default function ProductsPage() {
                     product={product}
                     getCategoryLabel={getCategoryLabel}
                     showQuickAdd={true}
-                    maxVariants={viewMode === "list" ? 1 : 3}
                     viewMode={viewMode}
                   />
                 ))}

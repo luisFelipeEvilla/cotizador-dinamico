@@ -1,19 +1,25 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { CartItem } from '@/lib/types';
+import { CartAPI } from '@/lib/cart-api';
 
 interface CartState {
   items: CartItem[];
   totalItems: number;
   totalPrice: number;
+  isLoading: boolean;
+  error: string | null;
+  isInitialized: boolean;
 }
 
 interface CartActions {
-  addItem: (item: Omit<CartItem, 'id'>) => void;
-  removeItem: (id: string) => void;
-  updateQuantity: (id: string, quantity: number) => void;
-  clearCart: () => void;
+  addItem: (item: Omit<CartItem, 'id'>) => Promise<void>;
+  removeItem: (productId: string) => Promise<void>;
+  updateQuantity: (productId: string, quantity: number) => Promise<void>;
+  clearCart: () => Promise<void>;
   getItemQuantity: (productId: string) => number;
+  loadCart: () => Promise<void>;
+  setError: (error: string | null) => void;
 }
 
 type CartStore = CartState & CartActions;
@@ -25,82 +31,89 @@ const useCartStore = create<CartStore>()(
       items: [],
       totalItems: 0,
       totalPrice: 0,
+      isLoading: false,
+      error: null,
+      isInitialized: false,
 
       // Acciones
-      addItem: (newItem) => {
-        const { items } = get();
-        const existingItemIndex = items.findIndex(
-          (item) => item.productId === newItem.productId
-        );
-
-        let updatedItems: CartItem[];
-
-        if (existingItemIndex > -1) {
-          // Si el item ya existe, actualizar la cantidad
-          updatedItems = [...items];
-          const existingItem = updatedItems[existingItemIndex];
-          const newQuantity = existingItem.quantity + newItem.quantity;
-          
-          updatedItems[existingItemIndex] = {
-            ...existingItem,
-            quantity: Math.min(newQuantity, newItem.maxStock),
-          };
-        } else {
-          // Si es un item nuevo, agregarlo
-          const cartItem: CartItem = {
-            ...newItem,
-            id: `${newItem.productId}-${Date.now()}`,
-          };
-          updatedItems = [...items, cartItem];
+      addItem: async (newItem) => {
+        set({ isLoading: true, error: null });
+        
+        try {
+          const cart = await CartAPI.addItem(newItem);
+          set({
+            items: cart.items,
+            totalItems: cart.totalItems,
+            totalPrice: cart.totalPrice,
+            isLoading: false,
+          });
+        } catch (error) {
+          set({
+            error: error instanceof Error ? error.message : 'Error al agregar item',
+            isLoading: false,
+          });
+          throw error;
         }
-
-        // Calcular totales
-        const totalItems = updatedItems.reduce((sum, item) => sum + item.quantity, 0);
-        const totalPrice = updatedItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-
-        set({
-          items: updatedItems,
-          totalItems,
-          totalPrice,
-        });
       },
 
-      removeItem: (id) => {
-        const { items } = get();
-        const updatedItems = items.filter((item) => item.id !== id);
-        const totalItems = updatedItems.reduce((sum, item) => sum + item.quantity, 0);
-        const totalPrice = updatedItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-
-        set({
-          items: updatedItems,
-          totalItems,
-          totalPrice,
-        });
+      removeItem: async (productId) => {
+        set({ isLoading: true, error: null });
+        
+        try {
+          const cart = await CartAPI.removeItem(productId);
+          set({
+            items: cart.items,
+            totalItems: cart.totalItems,
+            totalPrice: cart.totalPrice,
+            isLoading: false,
+          });
+        } catch (error) {
+          set({
+            error: error instanceof Error ? error.message : 'Error al eliminar item',
+            isLoading: false,
+          });
+          throw error;
+        }
       },
 
-      updateQuantity: (id, quantity) => {
-        const { items } = get();
-        const updatedItems = items.map((item) =>
-          item.id === id
-            ? { ...item, quantity: Math.min(quantity, item.maxStock) }
-            : item
-        );
-        const totalItems = updatedItems.reduce((sum, item) => sum + item.quantity, 0);
-        const totalPrice = updatedItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-
-        set({
-          items: updatedItems,
-          totalItems,
-          totalPrice,
-        });
+      updateQuantity: async (productId, quantity) => {
+        set({ isLoading: true, error: null });
+        
+        try {
+          const cart = await CartAPI.updateItem(productId, quantity);
+          set({
+            items: cart.items,
+            totalItems: cart.totalItems,
+            totalPrice: cart.totalPrice,
+            isLoading: false,
+          });
+        } catch (error) {
+          set({
+            error: error instanceof Error ? error.message : 'Error al actualizar cantidad',
+            isLoading: false,
+          });
+          throw error;
+        }
       },
 
-      clearCart: () => {
-        set({
-          items: [],
-          totalItems: 0,
-          totalPrice: 0,
-        });
+      clearCart: async () => {
+        set({ isLoading: true, error: null });
+        
+        try {
+          const cart = await CartAPI.clearCart();
+          set({
+            items: cart.items,
+            totalItems: cart.totalItems,
+            totalPrice: cart.totalPrice,
+            isLoading: false,
+          });
+        } catch (error) {
+          set({
+            error: error instanceof Error ? error.message : 'Error al limpiar carrito',
+            isLoading: false,
+          });
+          throw error;
+        }
       },
 
       getItemQuantity: (productId) => {
@@ -110,10 +123,39 @@ const useCartStore = create<CartStore>()(
         );
         return item ? item.quantity : 0;
       },
+
+      loadCart: async () => {
+        set({ isLoading: true, error: null });
+        
+        try {
+          const cart = await CartAPI.getCart();
+
+          set({
+            items: cart.items,
+            totalItems: cart.totalItems,
+            totalPrice: cart.totalPrice,
+            isLoading: false,
+            isInitialized: true,
+          });
+        } catch (error) {
+          set({
+            error: error instanceof Error ? error.message : 'Error al cargar carrito',
+            isLoading: false,
+            isInitialized: true,
+          });
+        }
+      },
+
+      setError: (error) => {
+        set({ error });
+      },
     }),
     {
-      name: 'cart-storage', // nombre único para localStorage
-      partialize: (state) => ({ items: state.items }), // solo persistir los items
+      name: 'cart-storage',
+      partialize: (state) => ({ 
+        items: state.items,
+        isInitialized: state.isInitialized 
+      }),
     }
   )
 );

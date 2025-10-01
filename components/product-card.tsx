@@ -24,27 +24,31 @@ export function ProductCard({
   showQuickAdd = true,
   viewMode = "grid",
 }: ProductCardProps) {
-  const { addItem, getItemQuantity } = useCart();
+  const { addItem, getItemQuantity, isLoading, error } = useCart();
 
   const hasStock = product.stock > 0 && product.isActive;
 
-  const handleAddToCart = (product: Product) => {
-    if (product.isActive && product.stock > 0) {
-      addItem({
-        productId: product._id,
-        name: product.name,
-        sku: product.sku,
-        size: product.size,
-        color: product.color,
-        price: product.price,
-        quantity: 1,
-        imageUrl: product.images?.[0]
-          ? typeof product.images[0] === "string"
-            ? product.images[0]
-            : (product.images[0] as any).url
-          : undefined,
-        maxStock: product.stock,
-      });
+  const handleAddToCart = async (product: Product) => {
+    if (product.isActive && product.stock > 0 && !isLoading) {
+      try {
+        await addItem({
+          productId: product._id,
+          name: product.name,
+          sku: product.sku,
+          size: product.size,
+          color: product.color,
+          price: product.price,
+          quantity: 1,
+          imageUrl: product.images?.[0]
+            ? typeof product.images[0] === "string"
+              ? product.images[0]
+              : (product.images[0] as any).url
+            : undefined,
+          maxStock: product.stock,
+        });
+      } catch (error) {
+        console.error('Error al agregar al carrito:', error);
+      }
     }
   };
 
@@ -224,11 +228,13 @@ export function ProductCard({
                     e.stopPropagation();
                     handleAddToCart(product);
                   }}
-                  disabled={quantityInCart >= product.stock}
+                  disabled={quantityInCart >= product.stock || isLoading}
                   className="w-full h-7 text-xs"
                 >
                   <ShoppingCart className="h-3 w-3 mr-1" />
-                  {quantityInCart > 0
+                  {isLoading
+                    ? "Agregando..."
+                    : quantityInCart > 0
                     ? `${quantityInCart} en carrito`
                     : "Agregar al carrito"}
                 </Button>

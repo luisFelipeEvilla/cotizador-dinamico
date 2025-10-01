@@ -12,13 +12,13 @@ interface CartItemProps {
 }
 
 export function CartItem({ item }: CartItemProps) {
-  const { updateQuantity, removeItem } = useCart();
+  const { updateQuantity, removeItem, isLoading } = useCart();
 
-  const handleQuantityChange = (newQuantity: number) => {
+  const handleQuantityChange = async (newQuantity: number) => {
     if (newQuantity <= 0) {
-      removeItem(item.id);
+      await removeItem(item.productId);
     } else {
-      updateQuantity(item.id, newQuantity);
+      await updateQuantity(item.productId, newQuantity);
     }
   };
 
@@ -66,7 +66,7 @@ export function CartItem({ item }: CartItemProps) {
           variant="outline"
           size="sm"
           onClick={() => handleQuantityChange(item.quantity - 1)}
-          disabled={item.quantity <= 1}
+          disabled={item.quantity <= 1 || isLoading}
         >
           <Minus className="h-4 w-4" />
         </Button>
@@ -79,7 +79,7 @@ export function CartItem({ item }: CartItemProps) {
           variant="outline"
           size="sm"
           onClick={() => handleQuantityChange(item.quantity + 1)}
-          disabled={item.quantity >= item.maxStock}
+          disabled={item.quantity >= item.maxStock || isLoading}
         >
           <Plus className="h-4 w-4" />
         </Button>
@@ -92,7 +92,8 @@ export function CartItem({ item }: CartItemProps) {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => removeItem(item.id)}
+          onClick={() => removeItem(item.productId)}
+          disabled={isLoading}
           className="text-red-600 hover:text-red-700"
         >
           <Trash2 className="h-4 w-4" />

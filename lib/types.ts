@@ -3,10 +3,10 @@ export interface QuoteItem {
   sku: string
   name: string
   price: number
-  size: string
-  color: string
+  size?: string
+  color?: string
   quantity: number
-  imageUrl: string
+  imageUrl?: string
   substitutedFrom?: {
     sku: string
     name: string
@@ -58,9 +58,38 @@ export interface CartItem {
 }
 
 export interface Cart {
+  _id?: string
+  id?: string
+  userId: string
   items: CartItem[]
   totalItems: number
   totalPrice: number
+  createdAt?: string
+  updatedAt?: string
+}
+
+// Función para convertir CartItem a QuoteItem
+export function cartItemToQuoteItem(cartItem: CartItem): QuoteItem {
+  return {
+    id: cartItem.id,
+    sku: cartItem.sku,
+    name: cartItem.name,
+    price: cartItem.price,
+    size: cartItem.size,
+    color: cartItem.color,
+    quantity: cartItem.quantity,
+    imageUrl: cartItem.imageUrl,
+  }
+}
+
+// Función para convertir Cart a Quote
+export function cartToQuote(cart: Cart, customerName: string = "Cliente"): Quote {
+  return {
+    id: cart._id || cart.id || "",
+    customer: { name: customerName },
+    items: cart.items.map(cartItemToQuoteItem),
+    status: "Pendiente",
+  }
 }
 
 // Tipos para productos en el catálogo

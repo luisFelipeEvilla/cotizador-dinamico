@@ -5,10 +5,52 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CartItem } from "@/components/cart-item";
+import { GenerateQuoteLink } from "@/components/generate-quote-link";
 import { useCart } from "@/hooks/use-cart";
 
 export default function CartPage() {
-  const { items, totalItems, totalPrice, clearCart } = useCart();
+  const {
+    items,
+    totalItems,
+    totalPrice,
+    clearCart,
+    isLoading,
+    error,
+    isInitialized,
+  } = useCart();
+
+  if (!isInitialized) {
+    return (
+      <div className="container mx-auto py-8">
+        <div className="max-w-2xl mx-auto text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Cargando carrito...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container mx-auto py-8">
+        <div className="max-w-2xl mx-auto text-center">
+          <div className="text-red-500 mb-4">
+            <ShoppingCart className="h-24 w-24 mx-auto mb-4" />
+            <h1 className="text-2xl font-bold mb-2">
+              Error al cargar el carrito
+            </h1>
+            <p className="text-muted-foreground mb-6">{error}</p>
+          </div>
+          <Link href="/products">
+            <Button>
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Ver Productos
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -53,10 +95,11 @@ export default function CartPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={clearCart}
+                    onClick={async () => await clearCart()}
+                    disabled={isLoading}
                     className="text-red-600 hover:text-red-700"
                   >
-                    Limpiar Carrito
+                    {isLoading ? "Limpiando..." : "Limpiar Carrito"}
                   </Button>
                 </CardTitle>
               </CardHeader>
@@ -73,7 +116,7 @@ export default function CartPage() {
           </div>
 
           {/* Resumen del pedido */}
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 space-y-4">
             <Card>
               <CardHeader>
                 <CardTitle>Resumen del Pedido</CardTitle>
@@ -83,12 +126,12 @@ export default function CartPage() {
                   <span>Subtotal ({totalItems} productos)</span>
                   <span>${totalPrice.toFixed(2)}</span>
                 </div>
-                
+
                 <div className="flex justify-between text-sm">
                   <span>Envío</span>
                   <span className="text-green-600">Gratis</span>
                 </div>
-                
+
                 <div className="border-t pt-4">
                   <div className="flex justify-between text-lg font-semibold">
                     <span>Total</span>
@@ -107,6 +150,9 @@ export default function CartPage() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Generar cotización */}
+            <GenerateQuoteLink />
           </div>
         </div>
       </div>
