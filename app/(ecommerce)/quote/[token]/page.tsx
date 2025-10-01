@@ -14,6 +14,7 @@ import { PaymentMethodSelection } from "@/components/payment-method-selection";
 import { GroupCustomizationForm } from "@/components/group-customization-form";
 import { CustomizationSummary } from "@/components/customization-summary";
 import { FinalCustomizationDetails } from "@/components/final-customization-details";
+import { QuoteProgress, QuoteNavigation } from "@/components/quote-progress";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -275,6 +276,42 @@ function QuotePageContent() {
   const handleEditGroup = (groupId: string) =>
     alert("La edición no está implementada en esta demo.");
 
+  const handleNavigate = (newState: AppState) => {
+    // Validaciones para navegación
+    if (newState === "grouping" && appState === "viewing") {
+      setAppState(newState);
+      return;
+    }
+    
+    if (newState === "editing" && (appState === "viewing" || appState === "grouping")) {
+      setAppState(newState);
+      return;
+    }
+    
+    if (newState === "summary" && (appState === "grouping" || appState === "configuringGroup")) {
+      setAppState(newState);
+      return;
+    }
+    
+    if (newState === "selectingPayment" && appState === "summary") {
+      setAppState(newState);
+      return;
+    }
+    
+    // Para otros casos, permitir navegación hacia atrás
+    if (getStepIndex(newState) < getStepIndex(appState)) {
+      setAppState(newState);
+    }
+  };
+
+  const getStepIndex = (state: AppState): number => {
+    const steps = ["viewing", "editing", "grouping", "configuringGroup", "summary", "selectingPayment", "awaitingConfirmation", "paid"];
+    return steps.indexOf(state);
+  };
+
+  const canGoBack = getStepIndex(appState) > 0;
+  const canGoForward = getStepIndex(appState) < 7 && appState !== "paid" && appState !== "awaitingConfirmation";
+
   const ActionButtons = () => (
     <div className="flex gap-2">
       {appState === "viewing" && (
@@ -362,37 +399,87 @@ function QuotePageContent() {
   );
 
   const MainContent = () => {
+    const renderProgressBar = () => {
+      // No mostrar barra de progreso en estados finales
+      if (appState === "paid" || appState === "awaitingConfirmation") {
+        return null;
+      }
+      
+      return (
+        <QuoteProgress
+          currentState={appState}
+          onNavigate={handleNavigate}
+          canGoBack={canGoBack}
+          canGoForward={canGoForward}
+        />
+      );
+    };
+
+    const renderNavigation = () => {
+      // No mostrar navegación en estados finales
+      if (appState === "paid" || appState === "awaitingConfirmation") {
+        return null;
+      }
+      
+      return (
+        <QuoteNavigation
+          currentState={appState}
+          onNavigate={handleNavigate}
+          canGoBack={canGoBack}
+          canGoForward={canGoForward}
+        />
+      );
+    };
+
     switch (appState) {
       case "grouping":
-        return <ProductSelectionForGrouping />;
+        return (
+          <>
+            {renderProgressBar()}
+            <ProductSelectionForGrouping />
+            {renderNavigation()}
+          </>
+        );
       case "configuringGroup":
         return (
-          <GroupCustomizationForm
-            onComplete={handleSaveGroup}
-            onCancel={() => setAppState("grouping")}
-          />
+          <>
+            {renderProgressBar()}
+            <GroupCustomizationForm
+              onComplete={handleSaveGroup}
+              onCancel={() => setAppState("grouping")}
+            />
+            {renderNavigation()}
+          </>
         );
       case "summary":
         return (
-          <CustomizationSummary
-            groups={customizationGroups}
-            unGroupedItems={unGroupedItems}
-            items={quote.items}
-            onConfirm={() => setAppState("selectingPayment")}
-            onEdit={handleEditGroup}
-          />
+          <>
+            {renderProgressBar()}
+            <CustomizationSummary
+              groups={customizationGroups}
+              unGroupedItems={unGroupedItems}
+              items={quote.items}
+              onConfirm={() => setAppState("selectingPayment")}
+              onEdit={handleEditGroup}
+            />
+            {renderNavigation()}
+          </>
         );
       case "selectingPayment":
         return (
-          <PaymentMethodSelection
-            onSelectMethod={(methodType, proofFile) => {
-              if (methodType === 'webpay') {
-                goToPayment();
-              } else if (methodType === 'transfer' || methodType === 'check') {
-                handleTransferConfirmation();
-              }
-            }}
-          />
+          <>
+            {renderProgressBar()}
+            <PaymentMethodSelection
+              onSelectMethod={(methodType, proofFile) => {
+                if (methodType === 'webpay') {
+                  goToPayment();
+                } else if (methodType === 'transfer' || methodType === 'check') {
+                  handleTransferConfirmation();
+                }
+              }}
+            />
+            {renderNavigation()}
+          </>
         );
       case "awaitingConfirmation":
         return (
@@ -452,6 +539,7 @@ function QuotePageContent() {
       default: // 'viewing' or 'editing'
         return (
           <>
+            {renderProgressBar()}
             <Card>
               <CardHeader>
                 <div className="flex justify-between items-start">
@@ -483,6 +571,7 @@ function QuotePageContent() {
                 <ActionButtons />
               </div>
             )}
+            {renderNavigation()}
           </>
         );
     }
@@ -490,7 +579,7 @@ function QuotePageContent() {
 
   return (
     <div className="md:grid md:grid-cols-[1fr_400px] md:gap-8 min-h-screen bg-muted/40 md:p-4 md:sm:p-8">
-      <main className="flex flex-col gap-6 pb-24 md:pb-0">
+      <main className="flex flex-col gap-2 pb-24 md:pb-0">
         <MainContent />
       </main>
       {isMobile ? (

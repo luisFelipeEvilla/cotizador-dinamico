@@ -229,12 +229,12 @@ export function PaymentMethodSelection({
             >
               Continuar
             </Button>
-            <Button
+            {/* <Button
               variant="outline"
               className="px-6 py-2.5 rounded-lg border-gray-300 text-gray-700 hover:bg-gray-50"
             >
               Volver
-            </Button>
+            </Button> */}
           </div>
         </div>
       </div>
