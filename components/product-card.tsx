@@ -8,14 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useCart } from "@/hooks/use-cart";
-import { Product, ProductVariant } from "@/lib/types";
+import { Product } from "@/lib/types";
 import { CLOUD_FRONT_DOMAIN } from "@/lib/config";
 
 interface ProductCardProps {
   product: Product;
   getCategoryLabel: (category: string) => string;
   showQuickAdd?: boolean;
-  maxVariants?: number;
   viewMode?: "grid" | "list";
 }
 
@@ -23,48 +22,44 @@ export function ProductCard({
   product,
   getCategoryLabel,
   showQuickAdd = true,
-  maxVariants = 3,
   viewMode = "grid",
 }: ProductCardProps) {
   const { addItem, getItemQuantity } = useCart();
 
-  const getAvailableVariants = (variants: ProductVariant[]) => {
-    return variants.filter((variant) => variant.isActive && variant.stock > 0);
-  };
+  const hasStock = product.stock > 0 && product.isActive;
 
-  const getPriceRange = (variants: ProductVariant[]) => {
-    const prices = variants.map((variant) => variant.price);
-    const min = Math.min(...prices);
-    const max = Math.max(...prices);
-    return min === max
-      ? `$${min.toFixed(2)}`
-      : `$${min.toFixed(2)} - $${max.toFixed(2)}`;
-  };
-
-  const handleAddToCart = (product: Product, variantIndex: number) => {
-    const variant = product.variants[variantIndex];
-    if (variant && variant.isActive && variant.stock > 0) {
+  const handleAddToCart = (product: Product) => {
+    if (product.isActive && product.stock > 0) {
       addItem({
         productId: product._id,
-        variantIndex,
         name: product.name,
         sku: product.sku,
-        size: variant.size,
-        color: variant.color,
-        price: variant.price,
+        size: product.size,
+        color: product.color,
+        price: product.price,
         quantity: 1,
         imageUrl: product.images?.[0]
           ? typeof product.images[0] === "string"
             ? product.images[0]
             : (product.images[0] as any).url
           : undefined,
-        maxStock: variant.stock,
+        maxStock: product.stock,
       });
     }
   };
 
-  const availableVariants = getAvailableVariants(product.variants);
-  const hasStock = availableVariants.length > 0;
+  const getProductDisplayInfo = () => {
+    const sizeColor = [product.size, product.color]
+      .filter(val => val && val !== "none")
+      .join(' - ');
+    return {
+      sizeColor: sizeColor || 'Sin especificar',
+      price: `$${product.price.toFixed(2)}`
+    };
+  };
+
+  const displayInfo = getProductDisplayInfo();
+  const quantityInCart = getItemQuantity(product._id);
 
   if (viewMode === "list") {
     return (
@@ -122,54 +117,35 @@ export function ProductCard({
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <p className="text-lg font-bold text-primary">
-                      {getPriceRange(product.variants)}
+                      {displayInfo.price}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       SKU: {product.sku}
                     </p>
+                    {displayInfo.sizeColor !== 'Sin especificar' && (
+                      <p className="text-xs text-muted-foreground">
+                        {displayInfo.sizeColor}
+                      </p>
+                    )}
                   </div>
 
-                  {showQuickAdd && availableVariants.length > 0 && (
+                  {showQuickAdd && hasStock && (
                     <div className="flex items-center gap-2">
-                      {availableVariants.slice(0, 1).map((variant, index) => {
-                        const variantIndex = product.variants.findIndex(
-                          (v) => v === variant
-                        );
-                        const quantityInCart = getItemQuantity(
-                          product._id,
-                          variantIndex
-                        );
-
-                        return (
-                          <div key={index} className="flex items-center gap-2">
-                            {variant.size && (
-                              <Badge variant="outline" className="text-xs">
-                                {variant.size}
-                              </Badge>
-                            )}
-                            {variant.color && (
-                              <Badge variant="outline" className="text-xs">
-                                {variant.color}
-                              </Badge>
-                            )}
-                            <Button
-                              size="sm"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                handleAddToCart(product, variantIndex);
-                              }}
-                              disabled={quantityInCart >= variant.stock}
-                              className="h-7 px-2 text-xs"
-                            >
-                              <ShoppingCart className="h-3 w-3 mr-1" />
-                              {quantityInCart > 0
-                                ? `${quantityInCart}`
-                                : "Agregar"}
-                            </Button>
-                          </div>
-                        );
-                      })}
+                      <Button
+                        size="sm"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          handleAddToCart(product);
+                        }}
+                        disabled={quantityInCart >= product.stock}
+                        className="h-7 px-2 text-xs"
+                      >
+                        <ShoppingCart className="h-3 w-3 mr-1" />
+                        {quantityInCart > 0
+                          ? `${quantityInCart}`
+                          : "Agregar"}
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -225,82 +201,37 @@ export function ProductCard({
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
               <p className="text-lg font-bold text-primary">
-                {getPriceRange(product.variants)}
+                {displayInfo.price}
               </p>
               <p className="text-xs text-muted-foreground">
                 SKU: {product.sku}
               </p>
+              {displayInfo.sizeColor !== 'Sin especificar' && (
+                <p className="text-xs text-muted-foreground">
+                  {displayInfo.sizeColor}
+                </p>
+              )}
             </div>
           </div>
 
           {showQuickAdd && (
             <div className="space-y-1">
-              {availableVariants.length > 0 ? (
-                <div className="space-y-1">
-                  {availableVariants
-                    .slice(0, maxVariants)
-                    .map((variant, index) => {
-                      const variantIndex = product.variants.findIndex(
-                        (v) => v === variant
-                      );
-                      const quantityInCart = getItemQuantity(
-                        product._id,
-                        variantIndex
-                      );
-
-                      return (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between text-xs"
-                        >
-                          <div className="flex items-center gap-1">
-                            {variant.size && (
-                              <Badge variant="outline" className="text-xs px-1 py-0">
-                                {variant.size}
-                              </Badge>
-                            )}
-                            {variant.color && (
-                              <Badge variant="outline" className="text-xs px-1 py-0">
-                                {variant.color}
-                              </Badge>
-                            )}
-                            <span className="font-medium text-xs">
-                              ${variant.price.toFixed(2)}
-                            </span>
-                          </div>
-
-                          <Button
-                            size="sm"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleAddToCart(product, variantIndex);
-                            }}
-                            disabled={quantityInCart >= variant.stock}
-                            className="h-6 px-2 text-xs"
-                          >
-                            <ShoppingCart className="h-3 w-3 mr-1" />
-                            {quantityInCart > 0
-                              ? `${quantityInCart}`
-                              : "Agregar"}
-                          </Button>
-                        </div>
-                      );
-                    })}
-
-                  {availableVariants.length > maxVariants && (
-                    <Link href={`/products/${product._id}`}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full h-7 text-xs"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        Ver más opciones
-                      </Button>
-                    </Link>
-                  )}
-                </div>
+              {hasStock ? (
+                <Button
+                  size="sm"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleAddToCart(product);
+                  }}
+                  disabled={quantityInCart >= product.stock}
+                  className="w-full h-7 text-xs"
+                >
+                  <ShoppingCart className="h-3 w-3 mr-1" />
+                  {quantityInCart > 0
+                    ? `${quantityInCart} en carrito`
+                    : "Agregar al carrito"}
+                </Button>
               ) : (
                 <Button disabled className="w-full h-7 text-xs">
                   Sin Stock

@@ -13,7 +13,7 @@ interface CartActions {
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
-  getItemQuantity: (productId: string, variantIndex: number) => number;
+  getItemQuantity: (productId: string) => number;
 }
 
 type CartStore = CartState & CartActions;
@@ -30,9 +30,7 @@ const useCartStore = create<CartStore>()(
       addItem: (newItem) => {
         const { items } = get();
         const existingItemIndex = items.findIndex(
-          (item) =>
-            item.productId === newItem.productId &&
-            item.variantIndex === newItem.variantIndex
+          (item) => item.productId === newItem.productId
         );
 
         let updatedItems: CartItem[];
@@ -51,7 +49,7 @@ const useCartStore = create<CartStore>()(
           // Si es un item nuevo, agregarlo
           const cartItem: CartItem = {
             ...newItem,
-            id: `${newItem.productId}-${newItem.variantIndex}-${Date.now()}`,
+            id: `${newItem.productId}-${Date.now()}`,
           };
           updatedItems = [...items, cartItem];
         }
@@ -105,10 +103,10 @@ const useCartStore = create<CartStore>()(
         });
       },
 
-      getItemQuantity: (productId, variantIndex) => {
+      getItemQuantity: (productId) => {
         const { items } = get();
         const item = items.find(
-          (item) => item.productId === productId && item.variantIndex === variantIndex
+          (item) => item.productId === productId
         );
         return item ? item.quantity : 0;
       },
