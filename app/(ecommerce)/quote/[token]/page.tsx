@@ -8,10 +8,10 @@ import type {
   CustomizationSettings,
   Cart,
 } from "@/lib/types";
-import { cartToQuote } from "@/lib/types";
 import { useCartById } from "@/hooks/use-cart-by-id";
 import { QuoteDetails } from "@/components/quote/quote-details";
 import { QuoteAssistant } from "@/components/quote/quote-assistant";
+import { QuoteWithWebSocket } from "@/components/quote/quote-with-websocket";
 import { SatisfactionSurvey } from "@/components/satisfaction-survey";
 import { PaymentMethodSelection } from "@/components/payment-method-selection";
 import { GroupCustomizationForm } from "@/components/group-customization-form";
@@ -65,7 +65,6 @@ function QuotePageContent() {
   const searchParams = useSearchParams();
   const isMobile = useIsMobile();
 
-  const [quote, setQuote] = useState<Quote | null>(null);
   const [appState, setAppState] = useState<AppState>("viewing");
   const [customizationGroups, setCustomizationGroups] = useState<
     CustomizationGroup[]
@@ -76,38 +75,64 @@ function QuotePageContent() {
   const params = useParams();
   const token = params.token as string;
 
-  // Usar el hook para obtener el carrito por ID
+  // Usar el hook para obtener el carrito por ID solo para carga inicial
   const { cart, isLoading: cartLoading, error: cartError } = useCartById(token);
 
+  const setCart = (updatedCart: Cart) => {
+    //
+  };
+
   // --- INICIO: Lógica para convertir carrito a cotización ---
-  useEffect(() => {
-    if (cart) {
-      // Convertir carrito a cotización
-      const convertedQuote = cartToQuote(cart, "Cliente");
-      setQuote(convertedQuote);
-    } else if (cartError) {
-      // Si hay error, marcar como inválido
-      setQuote(null);
-    }
-  }, [cart, cartError, token]);
+  // useEffect(() => {
+  //   if (initialCart) {
+  //     // Convertir carrito a cotización solo una vez al cargar
+  //     const convertedQuote = cartToQuote(initialCart, "Cliente");
+  //     setQuote(convertedQuote);
+  //   } else if (cartError) {
+  //     // Si hay error, marcar como inválido
+  //     setQuote(null);
+  //   }
+  // }, [initialCart, cartError, token]);
   // --- FIN: Lógica para convertir carrito a cotización ---
 
+
   const total = useMemo(() => {
-    if (!quote) return 0;
-    return quote.items.reduce(
+    if (!cart) return 0;
+    return cart.items.reduce(
       (acc, item) => acc + item.price * item.quantity,
       0
     );
-  }, [quote]);
+  }, [cart]);
+
+  // Convertir carrito a estructura compatible con QuoteAssistant
+  const quoteForAssistant = useMemo(() => {
+    if (!cart) return null;
+    return {
+      id: cart.id || "unknown",
+      customer: { name: cart.userId || "Cliente" },
+      items: cart.items.map(item => ({
+        id: item.id,
+        sku: item.sku,
+        name: item.name,
+        price: item.price,
+        size: item.size,
+        color: item.color,
+        quantity: item.quantity,
+        imageUrl: item.imageUrl,
+        substitutedFrom: undefined
+      })),
+      status: "Pendiente" as const
+    };
+  }, [cart]);
 
   const groupedProductIds = useMemo(
     () => customizationGroups.flatMap((g) => g.productIds),
     [customizationGroups]
   );
   const unGroupedItems = useMemo(() => {
-    if (!quote) return [];
-    return quote.items.filter((item) => !groupedProductIds.includes(item.id));
-  }, [quote, groupedProductIds]);
+    if (!cart) return [];
+    return cart.items.filter((item) => !groupedProductIds.includes(item.id));
+  }, [cart, groupedProductIds]);
 
   const saveCustomizationToSession = useCallback(() => {
     const serializableGroups = customizationGroups.map((group) => ({
@@ -133,11 +158,11 @@ function QuotePageContent() {
   }, [token]);
 
   const handlePaymentSuccess = useCallback(() => {
-    if (quote) {
-      setQuote((prevQuote) => ({ ...prevQuote!, status: "Pagado" }));
+    if (cart) {
+      // Simular cambio de estado del carrito a "pagado"
       setAppState("paid");
     }
-  }, [quote]);
+  }, [cart]);
 
   useEffect(() => {
     if (searchParams.get("payment") === "success" && appState !== "paid") {
@@ -163,7 +188,7 @@ function QuotePageContent() {
   }
 
   // Mostrar error si no se puede cargar el carrito
-  if (cartError || !quote) {
+  if (cartError || !cart) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-muted/40">
         <Card className="w-full max-w-md text-center p-8">
@@ -190,14 +215,6 @@ function QuotePageContent() {
     );
   }
 
-  const handleUpdateQuote = (updatedItems: Quote["items"]) =>
-    setQuote((prevQuote) => ({ ...prevQuote!, items: updatedItems }));
-  const handleDeleteItem = (itemId: string) =>
-    setQuote((prevQuote) => ({
-      ...prevQuote!,
-      items: prevQuote!.items.filter((item) => item.id !== itemId),
-    }));
-
   const goToPayment = () => {
     saveCustomizationToSession();
     const returnUrl = `/quote/${token}`;
@@ -210,7 +227,6 @@ function QuotePageContent() {
 
   const handleTransferConfirmation = () => {
     saveCustomizationToSession();
-    setQuote((prev) => ({ ...prev!, status: "Pendiente de Confirmación" }));
     setAppState("awaitingConfirmation");
   };
 
@@ -328,7 +344,7 @@ function QuotePageContent() {
       </CardHeader>
       <CardContent>
         <div className="space-y-2">
-          {quote.items.map((item) => (
+          {cart.items.map((item) => (
             <div
               key={item.id}
               className={`flex items-center gap-4 p-2 rounded-md transition-colors ${
@@ -438,7 +454,7 @@ function QuotePageContent() {
             <CustomizationSummary
               groups={customizationGroups}
               unGroupedItems={unGroupedItems}
-              items={quote.items}
+              items={cart.items}
               onConfirm={() => setAppState("selectingPayment")}
               onEdit={handleEditGroup}
             />
@@ -479,7 +495,7 @@ function QuotePageContent() {
               Total a Pagar: ${total.toLocaleString("es-CL")}
             </p>
             <div className="mt-6">
-              <QuoteDetails items={quote.items} isEditing={false} />
+              <QuoteDetails items={cart.items} isEditing={false} />
             </div>
           </div>
         );
@@ -508,13 +524,13 @@ function QuotePageContent() {
             <FinalCustomizationDetails
               groups={customizationGroups}
               unGroupedItems={unGroupedItems}
-              items={quote.items}
+              items={cart.items}
             />
             <div className="mt-8 text-left">
               <h3 className="text-xl font-semibold text-center mb-4">
                 Detalle de Productos y Precios
               </h3>
-              <QuoteDetails items={quote.items} isEditing={false} />
+              <QuoteDetails items={cart.items} isEditing={false} />
             </div>
             <SatisfactionSurvey />
           </div>
@@ -523,29 +539,12 @@ function QuotePageContent() {
         return (
           <>
             {renderProgressBar()}
-            <Card>
-              <CardHeader>
-                <div className="flex justify-between items-start">
-                  <div>
-                    <CardTitle className="text-2xl">
-                      Cotización #{quote.id}
-                    </CardTitle>
-                    <CardDescription>
-                      Cliente: {quote.customer.name}
-                    </CardDescription>
-                  </div>
-                  <Badge>{quote.status}</Badge>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <QuoteDetails
-                  items={quote.items}
-                  isEditing={appState === "editing"}
-                  onUpdate={handleUpdateQuote}
-                  onDeleteItem={handleDeleteItem}
-                />
-              </CardContent>
-            </Card>
+            <QuoteWithWebSocket 
+              cartId={token} 
+              onCartUpdate={useCallback((updatedCart: Cart) => {
+                setCart(updatedCart);
+              }, [])}
+            />
             {!isMobile && (
               <div className="flex justify-between items-center p-4 bg-background rounded-lg shadow mt-6">
                 <div className="text-xl font-bold">
@@ -581,7 +580,7 @@ function QuotePageContent() {
                       <DrawerTitle>Asistente de Cotización</DrawerTitle>
                     </DrawerHeader>
                     <div className="overflow-auto flex-grow">
-                      <QuoteAssistant quote={quote} status={appState} />
+                      {quoteForAssistant && <QuoteAssistant quote={quoteForAssistant} status={appState} />}
                     </div>
                   </DrawerContent>
                 </Drawer>
@@ -598,7 +597,7 @@ function QuotePageContent() {
         </>
       ) : (
         <aside className="p-4 hidden md:block">
-          <QuoteAssistant quote={quote} status={appState} />
+          {quoteForAssistant && <QuoteAssistant quote={quoteForAssistant} status={appState} />}
         </aside>
       )}
     </div>

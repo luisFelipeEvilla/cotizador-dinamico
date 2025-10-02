@@ -4,9 +4,9 @@
   "private": true,
   "scripts": {
     "build": "next build",
-    "dev": "next dev",
+    "dev": "node server.js",
     "lint": "next lint",
-    "start": "next start",
+    "start": "NODE_ENV=production node server.js",
     "create-admin": "node scripts/create-admin.mjs",
     "init-payment-methods": "ts-node --project tsconfig.scripts.json scripts/init-payment-methods.ts",
     "migrate-products": "ts-node --project tsconfig.scripts.json scripts/migrate-products.ts"
@@ -74,6 +74,8 @@
     "react-hook-form": "^7.54.1",
     "react-resizable-panels": "^2.1.7",
     "recharts": "2.15.0",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1",
     "sonner": "^1.7.1",
     "tailwind-merge": "^2.5.5",
     "tailwindcss-animate": "^1.0.7",
