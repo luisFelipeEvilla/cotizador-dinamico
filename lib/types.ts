@@ -35,6 +35,8 @@ export interface CustomizationSettings {
   dimensionPreset?: string
   customWidth?: number
   customHeight?: number
+  // Campos dinámicos de personalización
+  dynamicFields?: Record<string, any>
 }
 
 export interface CustomizationGroup {

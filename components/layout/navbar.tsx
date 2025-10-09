@@ -121,79 +121,8 @@ export function Navbar() {
           )}
         </Link>
 
-        <SearchBar className="max-w-md ml-8" placeholder="Buscar productos..." />
+        {/* <SearchBar className="max-w-md ml-8" placeholder="Buscar productos..." /> */}
 
-        {/* Desktop Navigation */}
-        <div className="hidden md:flex items-center gap-6 flex-1 justify-end">
-          <NavigationMenu>
-            {/* Search Bar */}
-
-            <NavigationMenuList>
-              {publicNavigationItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavigationMenuItem key={item.href}>
-                    <Link href={item.href} legacyBehavior passHref>
-                      <NavigationMenuLink
-                        className={cn(
-                          "group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50",
-                          pathname === item.href &&
-                            "bg-accent text-accent-foreground"
-                        )}
-                      >
-                        <div className="flex items-center gap-2">
-                          {Icon && <Icon className="h-4 w-4" />}
-                          {item.title}
-                        </div>
-                      </NavigationMenuLink>
-                    </Link>
-                  </NavigationMenuItem>
-                );
-              })}
-
-              <NavigationMenuItem>
-                <CartIcon />
-              </NavigationMenuItem>
-              <NavigationMenuItem>
-                {status === "loading" ? (
-                  <div className="w-8 h-8 animate-pulse bg-muted rounded-full" />
-                ) : session ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        className="flex items-center gap-2"
-                      >
-                        <User className="h-4 w-4" />
-                        <span className="hidden sm:inline">
-                          {session.user?.name}
-                        </span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem disabled>
-                        <User className="h-4 w-4 mr-2" />
-                        {session.user?.email}
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => signOut()}>
-                        <LogOut className="h-4 w-4 mr-2" />
-                        Cerrar Sesión
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : (
-                  <Link href="/auth/login">
-                    <Button variant="ghost" size="sm">
-                      <LogIn className="h-4 w-4 mr-2" />
-                      Iniciar Sesión
-                    </Button>
-                  </Link>
-                )}
-              </NavigationMenuItem>
-            </NavigationMenuList>
-          </NavigationMenu>
-        </div>
 
         {/* Cart and Auth Section */}
 

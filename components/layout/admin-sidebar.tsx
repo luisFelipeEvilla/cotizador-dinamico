@@ -14,7 +14,8 @@ import {
   ChevronDown,
   Tag,
   Building2,
-  CreditCard
+  CreditCard,
+  Palette
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -49,20 +50,20 @@ const adminNavigation = [
     icon: CreditCard,
   },
   {
-    name: "Usuarios",
-    href: "/admin/users",
-    icon: Users,
+    name: "Personalización de Productos",
+    href: "/admin/customization-config",
+    icon: Palette,
   },
-  {
-    name: "Empresa",
-    href: "/admin/company-config",
-    icon: Building2,
-  },
+  // {
+  //   name: "Usuarios",
+  //   href: "/admin/users",
+  //   icon: Users,
+  // },
   {
     name: "Configuración",
-    href: "/admin/settings",
+    href: "/admin/company-config",
     icon: Settings,
-  },
+  }
 ];
 
 interface AdminSidebarProps {

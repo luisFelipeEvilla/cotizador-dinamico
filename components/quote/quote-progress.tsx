@@ -2,16 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-
-type AppState = 
-  | "viewing"
-  | "editing"
-  | "grouping"
-  | "configuringGroup"
-  | "summary"
-  | "selectingPayment"
-  | "awaitingConfirmation"
-  | "paid";
+import type { AppState } from "@/lib/quote-types";
 
 interface QuoteProgressProps {
   currentState: AppState;
@@ -22,7 +13,6 @@ interface QuoteProgressProps {
 
 const steps = [
   { id: "viewing", name: "Revisar Cotización", description: "Revisa los productos y precios" },
-  { id: "editing", name: "Modificar", description: "Edita productos si es necesario" },
   { id: "grouping", name: "Agrupar", description: "Agrupa productos para personalizar" },
   { id: "configuringGroup", name: "Configurar", description: "Personaliza los productos" },
   { id: "summary", name: "Resumen", description: "Revisa la personalización" },

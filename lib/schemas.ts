@@ -87,6 +87,45 @@ export const updatePaymentMethodSchema = paymentMethodSchema.partial().extend({
   icon: z.string().min(1, "El icono es requerido").optional(),
 });
 
+// Schema para campo de personalización
+export const customizationFieldSchema = z.object({
+  id: z.string().min(1, "El ID del campo es requerido"),
+  name: z.string().min(1, "El nombre del campo es requerido").max(50, "Máximo 50 caracteres"),
+  type: z.enum(["text", "textarea", "select", "checkbox", "file", "color", "number"], {
+    required_error: "El tipo de campo es requerido",
+  }),
+  label: z.string().min(1, "La etiqueta es requerida").max(100, "Máximo 100 caracteres"),
+  placeholder: z.string().optional(),
+  required: z.boolean().default(false),
+  options: z.array(z.string()).optional(),
+  validation: z.object({
+    min: z.number().optional(),
+    max: z.number().optional(),
+    pattern: z.string().optional(),
+  }).optional(),
+  order: z.number().min(0, "El orden debe ser mayor o igual a 0"),
+});
+
+// Schema para configuración de personalización de producto
+export const productCustomizationConfigSchema = z.object({
+  productId: z.string().min(1, "El ID del producto es requerido"),
+  isCustomizable: z.boolean().default(false),
+  fields: z.array(customizationFieldSchema).default([]),
+  settings: z.object({
+    allowMultipleGroups: z.boolean().default(true),
+    maxGroups: z.number().min(1).optional(),
+    requireApproval: z.boolean().default(false),
+  }).default({
+    allowMultipleGroups: true,
+    requireApproval: false,
+  }),
+});
+
+// Schema para actualizar configuración de personalización
+export const updateProductCustomizationConfigSchema = productCustomizationConfigSchema.partial().extend({
+  _id: z.string().optional(),
+});
+
 // Tipos TypeScript derivados de los schemas
 export type ProductFormData = z.infer<typeof productSchema>;
 export type ProductImage = z.infer<typeof productImageSchema>;
@@ -98,3 +137,6 @@ export type UpdateUserData = z.infer<typeof updateUserSchema>;
 export type LoginData = z.infer<typeof loginSchema>;
 export type PaymentMethodData = z.infer<typeof paymentMethodSchema>;
 export type UpdatePaymentMethodData = z.infer<typeof updatePaymentMethodSchema>;
+export type CustomizationField = z.infer<typeof customizationFieldSchema>;
+export type ProductCustomizationConfig = z.infer<typeof productCustomizationConfigSchema>;
+export type UpdateProductCustomizationConfig = z.infer<typeof updateProductCustomizationConfigSchema>;

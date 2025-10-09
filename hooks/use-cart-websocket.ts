@@ -4,9 +4,16 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useSocket } from './use-socket';
 
 interface CartItem {
+  id: string;
   productId: string;
-  quantity: number;
+  name: string;
+  sku: string;
+  size?: string;
+  color?: string;
   price: number;
+  quantity: number;
+  imageUrl?: string;
+  maxStock: number;
   customization?: any;
 }
 
@@ -86,24 +93,35 @@ export function useCartWebSocket(cartId: string): UseCartWebSocketReturn {
   }, [cartId, isConnected, joinCart, leaveCart]);
 
   // Función para manejar actualizaciones del carrito
-  const handleCartUpdate = useCallback((data: any) => {
+  const handleCartUpdate = useCallback(async (data: any) => {
     console.log('Actualización de carrito recibida:', data);
     
-    // Actualizar el estado del carrito con los nuevos datos
-    setCart(prevCart => {
-      if (!prevCart || prevCart.id !== data.cartId) {
-        return prevCart;
+    // Cuando recibimos una actualización del WebSocket, hacer una nueva consulta
+    // para obtener los datos completos del carrito con toda la información
+    try {
+      const response = await fetch(`/api/cart/${cartId}`);
+      if (response.ok) {
+        const updatedCart = await response.json();
+        setCart(updatedCart);
       }
-      
-      return {
-        ...prevCart,
-        items: data.items,
-        totalItems: data.totalItems,
-        totalPrice: data.totalPrice,
-        updatedAt: data.updatedAt,
-      };
-    });
-  }, []);
+    } catch (error) {
+      console.error('Error al actualizar carrito después de WebSocket:', error);
+      // Si falla la consulta, usar los datos del WebSocket como fallback
+      setCart(prevCart => {
+        if (!prevCart || prevCart.id !== data.cartId) {
+          return prevCart;
+        }
+        
+        return {
+          ...prevCart,
+          items: data.items,
+          totalItems: data.totalItems,
+          totalPrice: data.totalPrice,
+          updatedAt: data.updatedAt,
+        };
+      });
+    }
+  }, [cartId]);
 
   // Efecto para escuchar actualizaciones del carrito
   useEffect(() => {

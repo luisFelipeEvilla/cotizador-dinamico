@@ -1,57 +1,64 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useCartWebSocket } from '@/hooks/use-cart-websocket';
-import { CartWebSocketStatus } from '@/components/cart/cart-websocket-status';
-import { QuoteDetails } from './quote-details';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { RefreshCw, ShoppingCart } from 'lucide-react';
-import type { Cart } from '@/lib/types';
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { useCartWebSocket } from "@/hooks/use-cart-websocket";
+import { CartWebSocketStatus } from "@/components/cart/cart-websocket-status";
+import { QuoteDetails } from "./quote-details";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { RefreshCw, ShoppingCart } from "lucide-react";
+import type { Cart } from "@/lib/types";
 
 interface QuoteWithWebSocketProps {
   cartId: string;
   onCartUpdate?: (cart: Cart) => void;
 }
 
-export function QuoteWithWebSocket({ cartId, onCartUpdate }: QuoteWithWebSocketProps) {
-  const { cart, isLoading, error, isConnected, refreshCart, updateQuantity, removeItem } = useCartWebSocket(cartId);
+export function QuoteWithWebSocket({
+  cartId,
+  onCartUpdate,
+}: QuoteWithWebSocketProps) {
+  const {
+    cart,
+    isLoading,
+    error,
+    isConnected,
+    refreshCart,
+    updateQuantity,
+    removeItem,
+  } = useCartWebSocket(cartId);
+
+  useEffect(() => {
+    console.log("cart", cart);
+  }, [cart]);
 
   // Notificar cambios del carrito al componente padre
   useEffect(() => {
     if (cart && onCartUpdate) {
-      // Convertir el carrito WebSocket al formato Cart estándar
+      // El carrito ya viene con todos los datos completos desde la API
       const standardCart: Cart = {
         id: cart.id,
         userId: cart.userId || "unknown",
-        items: cart.items.map(item => ({
-          id: item.productId,
-          productId: item.productId,
-          name: "Producto",
-          sku: "SKU",
-          size: undefined,
-          color: undefined,
-          price: item.price,
-          quantity: item.quantity,
-          imageUrl: undefined,
-          maxStock: 999
-        })),
+        items: cart.items,
         totalItems: cart.totalItems,
         totalPrice: cart.totalPrice,
         createdAt: cart.createdAt,
-        updatedAt: cart.updatedAt
+        updatedAt: cart.updatedAt,
       };
-      
+
       onCartUpdate(standardCart);
     }
-  }, [cart]);
+  }, [cart, onCartUpdate]);
 
   // Memoizar el total para evitar recálculos innecesarios
   const total = useMemo(() => {
     if (!cart) return 0;
-    return cart.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
+    return cart.items.reduce(
+      (acc, item) => acc + item.price * item.quantity,
+      0
+    );
   }, [cart]);
 
   if (isLoading) {
@@ -126,7 +133,6 @@ export function QuoteWithWebSocket({ cartId, onCartUpdate }: QuoteWithWebSocketP
     );
   }
 
-
   return (
     <Card>
       <CardHeader>
@@ -149,29 +155,29 @@ export function QuoteWithWebSocket({ cartId, onCartUpdate }: QuoteWithWebSocketP
         </div>
       </CardHeader>
       <CardContent>
-        <QuoteDetails 
-          items={cart.items.map(item => ({
-            id: item.productId,
-            sku: "SKU",
-            name: "Producto",
+        <QuoteDetails
+          items={cart.items.map((item) => ({
+            id: item.id,
+            sku: item.sku,
+            name: item.name,
             price: item.price,
-            size: undefined,
-            color: undefined,
+            size: item.size,
+            color: item.color,
             quantity: item.quantity,
-            imageUrl: undefined,
-            substitutedFrom: undefined
-          }))} 
+            imageUrl: item.imageUrl,
+            substitutedFrom: undefined,
+          }))}
           isEditing={true}
           onUpdate={(updatedItems) => {
             // Aquí podrías implementar la lógica para actualizar el carrito
-            console.log('Items actualizados:', updatedItems);
+            console.log("Items actualizados:", updatedItems);
           }}
           onDeleteItem={(itemId) => {
             // Implementar eliminación de item
             removeItem(itemId);
           }}
         />
-        
+
         <div className="border-t pt-4 mt-4">
           <div className="flex justify-between items-center">
             <span className="text-lg font-semibold">Total:</span>
@@ -182,7 +188,8 @@ export function QuoteWithWebSocket({ cartId, onCartUpdate }: QuoteWithWebSocketP
         {!isConnected && (
           <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3 mt-4">
             <p className="text-sm text-yellow-800">
-              Sin conexión en tiempo real. Los cambios se sincronizarán cuando se restaure la conexión.
+              Sin conexión en tiempo real. Los cambios se sincronizarán cuando
+              se restaure la conexión.
             </p>
           </div>
         )}

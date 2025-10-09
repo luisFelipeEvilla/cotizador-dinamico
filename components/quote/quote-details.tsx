@@ -22,9 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Trash2, ArrowRightLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
-  AWS_S3_BUCKET_NAME,
-  AWS_REGION,
-  CLOUD_FRONT_DOMAIN,
+  CLOUD_FRONT_DOMAIN
 } from "@/lib/config";
 
 interface QuoteDetailsProps {
@@ -85,7 +83,7 @@ export function QuoteDetails({
               <Image
                 src={
                   item.imageUrl?.replace(
-                    `${'https://dev-dynamic-quote-us-east-2-181276599638'}.s3.${'us-east-2'}.amazonaws.com/images`,
+                    `${"https://dev-dynamic-quote-us-east-2-181276599638"}.s3.${"us-east-2"}.amazonaws.com/images`,
                     CLOUD_FRONT_DOMAIN
                   ) || "/placeholder.svg"
                 }
@@ -113,6 +111,7 @@ export function QuoteDetails({
               {isEditing ? (
                 <Select
                   defaultValue={item.size}
+                  value={item.size}
                   onValueChange={(value) =>
                     handleItemChange(item.id, "size", value)
                   }
@@ -138,6 +137,7 @@ export function QuoteDetails({
               {isEditing ? (
                 <Select
                   defaultValue={item.color}
+                  value={item.color}
                   onValueChange={(value) =>
                     handleItemChange(item.id, "color", value)
                   }
@@ -164,7 +164,7 @@ export function QuoteDetails({
                 <Input
                   type="number"
                   min="1"
-                  defaultValue={item.quantity}
+                  value={item.quantity}
                   className="w-16 text-center mx-auto"
                   onChange={(e) =>
                     handleItemChange(

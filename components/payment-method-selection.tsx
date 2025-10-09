@@ -9,6 +9,19 @@ import { UploadCloud, CreditCard, Banknote, Receipt } from "lucide-react";
 import Image from "next/image";
 import { usePaymentMethods } from "@/hooks/use-payment-methods";
 
+interface PaymentMethod {
+  _id: string;
+  name: string;
+  type: 'webpay' | 'transfer' | 'check';
+  displayName: string;
+  icon: string;
+  isActive: boolean;
+  requiresProof: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface PaymentMethodSelectionProps {
   onSelectMethod: (
     methodType: "webpay" | "transfer" | "check",
@@ -54,6 +67,12 @@ export function PaymentMethodSelection({
     
     const method = paymentMethods.find(m => m._id === selectedMethod);
     if (!method) return;
+
+    // Verificar que el método de pago esté activo
+    if (!method.isActive) {
+      alert("Este método de pago no está disponible en este momento");
+      return;
+    }
 
     if (method.requiresProof) {
       if (!proofFile) {
@@ -126,12 +145,19 @@ export function PaymentMethodSelection({
               const requiresProof = method.requiresProof;
               const isSelected = selectedMethod === method._id;
 
+              if (!method.isActive) {
+                return null;
+              }
+
               return (
                 <div key={method._id}>
                   <button
-                    onClick={() => handleMethodClick(method._id, method.type)}
+                    onClick={() => method.isActive && handleMethodClick(method._id, method.type)}
+                    disabled={!method.isActive}
                     className={`w-full flex items-center justify-between p-4 rounded-lg border-2 transition-all duration-200 ${
-                      isSelected
+                      !method.isActive
+                        ? "border-gray-200 bg-gray-50 cursor-not-allowed opacity-60"
+                        : isSelected
                         ? "border-blue-500 bg-blue-50"
                         : "border-gray-200 hover:border-blue-300 hover:bg-blue-50/30"
                     }`}
@@ -153,18 +179,29 @@ export function PaymentMethodSelection({
                         }`} />
                       </div>
                       <div className="text-left">
-                        <p className="font-medium text-gray-900">{method.displayName}</p>
-                        {requiresProof && (
+                        <div className="flex items-center gap-2">
+                          <p className={`font-medium ${!method.isActive ? "text-gray-500" : "text-gray-900"}`}>
+                            {method.displayName}
+                          </p>
+                          {!method.isActive && (
+                            <span className="text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded-full">
+                              No disponible
+                            </span>
+                          )}
+                        </div>
+                        {requiresProof && method.isActive && (
                           <p className="text-xs text-amber-600">Requiere comprobante</p>
                         )}
                       </div>
                     </div>
                     <div className={`w-5 h-5 rounded-full border-2 transition-all duration-200 ${
-                      isSelected
+                      !method.isActive
+                        ? "border-gray-300 bg-gray-200"
+                        : isSelected
                         ? "border-blue-500 bg-blue-500"
                         : "border-gray-300"
                     }`}>
-                      {isSelected && (
+                      {isSelected && method.isActive && (
                         <div className="w-full h-full flex items-center justify-center">
                           <div className="w-2 h-2 bg-white rounded-full"></div>
                         </div>
@@ -225,7 +262,7 @@ export function PaymentMethodSelection({
             <Button
               className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg disabled:bg-gray-300 disabled:cursor-not-allowed"
               onClick={handleContinue}
-              disabled={!selectedMethod}
+              disabled={!selectedMethod || !(paymentMethods.find(m => m._id === selectedMethod)?.isActive ?? false)}
             >
               Continuar
             </Button>
