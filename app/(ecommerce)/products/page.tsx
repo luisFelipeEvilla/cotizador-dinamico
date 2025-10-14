@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   useProductsQuery,
-  useCategoriesQuery,
 } from "@/hooks/use-products-query";
 import { ProductCard } from "@/components/product/product-card";
 import { useCart } from "@/hooks/use-cart";
@@ -46,21 +45,7 @@ export default function ProductsPage() {
     isFetching,
   } = useProductsQuery(queryParams);
 
-  // Query de categorías
-  const { data: categoriesData, isLoading: categoriesLoading } =
-    useCategoriesQuery();
-
   const products = productsData?.products || [];
-  const categories = categoriesData?.categories || [];
-
-  const getCategoryLabel = useCallback(
-    (category: string) => {
-      return (
-        categories.find((cat: any) => cat.name === category)?.name || category
-      );
-    },
-    [categories]
-  );
 
   const clearFilters = useCallback(() => {
     setSearchTerm("");
@@ -128,10 +113,6 @@ export default function ProductsPage() {
   return (
     <div className="flex gap-4">
       <FilterSidebar
-        categories={categories}
-        categoriesLoading={categoriesLoading}
-        categoryFilter={categoryFilter}
-        setCategoryFilter={setCategoryFilter}
         sortBy={sortBy}
         setSortBy={setSortBy}
         priceRange={priceRange}
@@ -250,7 +231,6 @@ export default function ProductsPage() {
                   <ProductCard
                     key={product._id}
                     product={product}
-                    getCategoryLabel={getCategoryLabel}
                     showQuickAdd={true}
                     viewMode={viewMode}
                   />

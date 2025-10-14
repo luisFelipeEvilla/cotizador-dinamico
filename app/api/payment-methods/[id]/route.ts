@@ -1,124 +1,99 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import connectDB from '@/lib/mongodb';
-import PaymentMethod from '@/models/PaymentMethod';
-import { updatePaymentMethodSchema } from '@/lib/schemas';
+import { NextRequest, NextResponse } from 'next/server'
+import { PaymentMethodRepository } from '@/lib/repositories/PaymentMethodRepository'
 
-// GET /api/payment-methods/[id] - Obtener método de pago por ID
 export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    const isAdmin = session?.user?.role === 'admin';
+    const paymentMethodRepository = new PaymentMethodRepository()
+    const paymentMethod = await paymentMethodRepository.findById(params.id)
     
-    await connectDB();
-    
-    const query = isAdmin ? { _id: params.id } : { _id: params.id, isActive: true };
-    const paymentMethod = await PaymentMethod.findOne(query).lean();
-
     if (!paymentMethod) {
       return NextResponse.json(
-        { error: 'Método de pago no encontrado' },
+        { error: 'Payment method not found' },
         { status: 404 }
-      );
+      )
     }
-
-    return NextResponse.json(paymentMethod);
+    
+    return NextResponse.json({ paymentMethod })
   } catch (error) {
-    console.error('Error fetching payment method:', error);
+    console.error('Error fetching payment method:', error)
     return NextResponse.json(
-      { error: 'Error interno del servidor' },
+      { error: 'Failed to fetch payment method' },
       { status: 500 }
-    );
+    )
   }
 }
 
-// PUT /api/payment-methods/[id] - Actualizar método de pago
 export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getServerSession(authOptions);
+    const body = await request.json()
+    const { name, type, displayName, icon, isActive, requiresProof, sortOrder } = body
     
-    if (!session || session.user.role !== 'admin') {
-      return NextResponse.json(
-        { error: 'No autorizado' },
-        { status: 401 }
-      );
+    // Validate type enum if provided
+    if (type) {
+      const validTypes = ['webpay', 'transfer', 'check']
+      if (!validTypes.includes(type)) {
+        return NextResponse.json(
+          { error: 'Type must be one of: webpay, transfer, check' },
+          { status: 400 }
+        )
+      }
     }
-
-    const body = await request.json();
-    const validatedData = updatePaymentMethodSchema.parse(body);
-
-    await connectDB();
     
-    const paymentMethod = await PaymentMethod.findByIdAndUpdate(
-      params.id,
-      validatedData,
-      { new: true, runValidators: true }
-    );
-
-    if (!paymentMethod) {
+    const paymentMethodRepository = new PaymentMethodRepository()
+    const updatedPaymentMethod = await paymentMethodRepository.update(params.id, {
+      name,
+      type,
+      displayName,
+      icon,
+      isActive,
+      requiresProof,
+      sortOrder,
+    })
+    
+    if (!updatedPaymentMethod) {
       return NextResponse.json(
-        { error: 'Método de pago no encontrado' },
+        { error: 'Payment method not found' },
         { status: 404 }
-      );
+      )
     }
-
-    return NextResponse.json(paymentMethod);
+    
+    return NextResponse.json({ paymentMethod: updatedPaymentMethod })
   } catch (error) {
-    console.error('Error updating payment method:', error);
-    
-    if (error instanceof Error && error.name === 'ValidationError') {
-      return NextResponse.json(
-        { error: 'Datos de validación incorrectos' },
-        { status: 400 }
-      );
-    }
-    
+    console.error('Error updating payment method:', error)
     return NextResponse.json(
-      { error: 'Error interno del servidor' },
+      { error: 'Failed to update payment method' },
       { status: 500 }
-    );
+    )
   }
 }
 
-// DELETE /api/payment-methods/[id] - Eliminar método de pago
 export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getServerSession(authOptions);
+    const paymentMethodRepository = new PaymentMethodRepository()
+    const deleted = await paymentMethodRepository.delete(params.id)
     
-    if (!session || session.user.role !== 'admin') {
+    if (!deleted) {
       return NextResponse.json(
-        { error: 'No autorizado' },
-        { status: 401 }
-      );
-    }
-
-    await connectDB();
-    
-    const paymentMethod = await PaymentMethod.findByIdAndDelete(params.id);
-
-    if (!paymentMethod) {
-      return NextResponse.json(
-        { error: 'Método de pago no encontrado' },
+        { error: 'Payment method not found' },
         { status: 404 }
-      );
+      )
     }
-
-    return NextResponse.json({ message: 'Método de pago eliminado correctamente' });
+    
+    return NextResponse.json({ message: 'Payment method deleted successfully' })
   } catch (error) {
-    console.error('Error deleting payment method:', error);
+    console.error('Error deleting payment method:', error)
     return NextResponse.json(
-      { error: 'Error interno del servidor' },
+      { error: 'Failed to delete payment method' },
       { status: 500 }
-    );
+    )
   }
 }

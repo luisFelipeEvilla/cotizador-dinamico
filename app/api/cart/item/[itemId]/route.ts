@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import connectToDatabase from '@/lib/mongodb';
-import Cart from '@/models/Cart';
+import { db, carts, CartItem } from '@/lib/db';
+import { eq } from 'drizzle-orm';
 
 // PUT - Actualizar cantidad de un item específico
 export async function PUT(
@@ -10,12 +8,6 @@ export async function PUT(
   { params }: { params: { itemId: string } }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-    }
-
     const productId = params.itemId; // itemId ahora es productId
     const body = await request.json();
     const { quantity } = body;
@@ -27,18 +19,19 @@ export async function PUT(
       );
     }
 
-    await connectToDatabase();
+    // Buscar carrito existente
+    let cart = await db.select().from(carts).limit(1);
     
-    const cart = await Cart.findOne({ userId: session.user.id });
-    
-    if (!cart) {
+    if (cart.length === 0) {
       return NextResponse.json(
         { error: 'Carrito no encontrado' },
         { status: 404 }
       );
     }
 
-    const itemIndex = cart.items.findIndex((item: any) => item.productId === productId);
+    const cartData = cart[0];
+    const currentItems = cartData.items || [];
+    const itemIndex = currentItems.findIndex((item: CartItem) => item.productId === productId);
     
     if (itemIndex === -1) {
       return NextResponse.json(
@@ -47,20 +40,38 @@ export async function PUT(
       );
     }
 
+    let updatedItems: CartItem[];
+
     if (quantity === 0) {
       // Eliminar item si la cantidad es 0
-      cart.items.splice(itemIndex, 1);
+      updatedItems = currentItems.filter((_, index) => index !== itemIndex);
     } else {
       // Actualizar cantidad
-      cart.items[itemIndex].quantity = Math.min(quantity, cart.items[itemIndex].maxStock);
+      updatedItems = [...currentItems];
+      updatedItems[itemIndex] = {
+        ...updatedItems[itemIndex],
+        quantity: Math.min(quantity, updatedItems[itemIndex].maxStock),
+      };
     }
 
-    await cart.save();
+    // Calcular totales
+    const totalItems = updatedItems.reduce((sum, item) => sum + item.quantity, 0);
+    const totalPrice = updatedItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+    // Actualizar carrito
+    const updatedCart = await db.update(carts)
+      .set({
+        items: updatedItems,
+        totalItems,
+        totalPrice: totalPrice.toString(),
+        updatedAt: new Date(),
+      })
+      .returning();
 
     return NextResponse.json({
-      items: cart.items,
-      totalItems: cart.totalItems,
-      totalPrice: cart.totalPrice,
+      items: updatedCart[0].items,
+      totalItems: updatedCart[0].totalItems,
+      totalPrice: parseFloat(updatedCart[0].totalPrice),
     });
   } catch (error) {
     console.error('Error al actualizar item del carrito:', error);
@@ -76,27 +87,22 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { itemId: string } }
 ) {
-  try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-    }
-
+  try { 
     const productId = params.itemId; // itemId ahora es productId
 
-    await connectToDatabase();
+    // Buscar carrito existente
+    let cart = await db.select().from(carts).limit(1);
     
-    const cart = await Cart.findOne({ userId: session.user.id });
-    
-    if (!cart) {
+    if (cart.length === 0) {
       return NextResponse.json(
         { error: 'Carrito no encontrado' },
         { status: 404 }
       );
     }
 
-    const itemIndex = cart.items.findIndex((item: any) => item.productId === productId);
+    const cartData = cart[0];
+    const currentItems = cartData.items || [];
+    const itemIndex = currentItems.findIndex((item: CartItem) => item.productId === productId);
     
     if (itemIndex === -1) {
       return NextResponse.json(
@@ -105,13 +111,27 @@ export async function DELETE(
       );
     }
 
-    cart.items.splice(itemIndex, 1);
-    await cart.save();
+    // Eliminar item del array
+    const updatedItems = currentItems.filter((_, index) => index !== itemIndex);
+
+    // Calcular totales
+    const totalItems = updatedItems.reduce((sum, item) => sum + item.quantity, 0);
+    const totalPrice = updatedItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+    // Actualizar carrito
+    const updatedCart = await db.update(carts)
+      .set({
+        items: updatedItems,
+        totalItems,
+        totalPrice: totalPrice.toString(),
+        updatedAt: new Date(),
+      })
+      .returning();
 
     return NextResponse.json({
-      items: cart.items,
-      totalItems: cart.totalItems,
-      totalPrice: cart.totalPrice,
+      items: updatedCart[0].items,
+      totalItems: updatedCart[0].totalItems,
+      totalPrice: parseFloat(updatedCart[0].totalPrice),
     });
   } catch (error) {
     console.error('Error al eliminar item del carrito:', error);

@@ -127,16 +127,6 @@ export function useDeleteProductImageMutation() {
   });
 }
 
-// Hook para obtener categorías
-export function useCategoriesQuery() {
-  return useQuery({
-    queryKey: productKeys.categories(),
-    queryFn: () => api.get('/categories?isActive=true&sortBy=sortOrder'),
-    staleTime: 10 * 60 * 1000, // 10 minutos (las categorías cambian poco)
-    gcTime: 30 * 60 * 1000, // 30 minutos
-  });
-}
-
 // Hook para prefetch de productos (útil para navegación)
 export function usePrefetchProduct() {
   const queryClient = useQueryClient();

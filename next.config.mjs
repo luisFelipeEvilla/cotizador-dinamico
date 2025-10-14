@@ -9,6 +9,10 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  experimental: {
+    esmExternals: "loose",
+  },
+  transpilePackages: ["typeorm"],
 }
 
 export default nextConfig

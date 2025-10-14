@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import connectToDatabase from "@/lib/mongodb";
-import Cart from "@/models/Cart";
+import { db, carts } from "@/lib/db";
+import { eq } from "drizzle-orm";
+
 // Función para emitir actualizaciones del carrito
 function emitCartUpdate(cartId: string, cartData: any) {
   if ((global as any).io) {
@@ -16,25 +17,24 @@ export async function GET(
   try {
     const { cartId } = await params;
 
-    await connectToDatabase();
+    const cart = await db.select().from(carts).where(eq(carts.id, cartId)).limit(1);
 
-    const cart = await Cart.findById(cartId);
-
-    if (!cart) {
+    if (cart.length === 0) {
       return NextResponse.json(
         { error: "Carrito no encontrado" },
         { status: 404 }
       );
     }
 
+    const cartData = cart[0];
+
     return NextResponse.json({
-      id: cart._id,
-      userId: cart.userId,
-      items: cart.items,
-      totalItems: cart.totalItems,
-      totalPrice: cart.totalPrice,
-      createdAt: cart.createdAt,
-      updatedAt: cart.updatedAt,
+      id: cartData.id,
+      items: cartData.items,
+      totalItems: cartData.totalItems,
+      totalPrice: parseFloat(cartData.totalPrice),
+      createdAt: cartData.createdAt,
+      updatedAt: cartData.updatedAt,
     });
   } catch (error) {
     console.error("Error al obtener carrito para cotización:", error);
@@ -53,33 +53,51 @@ export async function PUT(
     const { cartId } = await params;
     const body = await request.json();
 
-    await connectToDatabase();
+    // Verificar que el carrito existe
+    const existingCart = await db.select().from(carts).where(eq(carts.id, cartId)).limit(1);
 
-    const cart = await Cart.findByIdAndUpdate(cartId, body, { new: true });
-
-    if (!cart) {
+    if (existingCart.length === 0) {
       return NextResponse.json(
         { error: "Carrito no encontrado" },
         { status: 404 }
       );
     }
 
+    // Calcular totales si se proporcionan items
+    let totalItems = body.totalItems;
+    let totalPrice = body.totalPrice;
+
+    if (body.items && Array.isArray(body.items)) {
+      totalItems = body.items.reduce((sum: number, item: any) => sum + item.quantity, 0);
+      totalPrice = body.items.reduce((sum: number, item: any) => sum + (item.price * item.quantity), 0);
+    }
+
+    const updatedCart = await db.update(carts)
+      .set({
+        ...body,
+        totalItems,
+        totalPrice: totalPrice?.toString() || body.totalPrice,
+        updatedAt: new Date(),
+      })
+      .where(eq(carts.id, cartId))
+      .returning();
+
+    const cartData = updatedCart[0];
+
     const cartResponse = {
-      id: cart._id,
-      userId: cart.userId,
-      items: cart.items,
-      totalItems: cart.totalItems,
-      totalPrice: cart.totalPrice,
+      id: cartData.id,
+      items: cartData.items,
+      totalItems: cartData.totalItems,
+      totalPrice: parseFloat(cartData.totalPrice),
     };
 
     // Emitir actualización via WebSocket
     emitCartUpdate(cartId, {
-      cartId: cart._id.toString(),
-      userId: cart.userId,
-      items: cart.items,
-      totalItems: cart.totalItems,
-      totalPrice: cart.totalPrice,
-      updatedAt: cart.updatedAt,
+      cartId: cartData.id,
+      items: cartData.items,
+      totalItems: cartData.totalItems,
+      totalPrice: parseFloat(cartData.totalPrice),
+      updatedAt: cartData.updatedAt,
     });
 
     return NextResponse.json(cartResponse);

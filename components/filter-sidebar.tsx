@@ -16,10 +16,6 @@ import {
 } from "@/components/ui/collapsible";
 
 interface FilterSidebarProps {
-  categories: any[];
-  categoriesLoading: boolean;
-  categoryFilter: string;
-  setCategoryFilter: (value: string) => void;
   sortBy: string;
   setSortBy: (value: string) => void;
   priceRange: [number, number];
@@ -41,10 +37,6 @@ const sortOptions = [
 ];
 
 export function FilterSidebar({
-  categories,
-  categoriesLoading,
-  categoryFilter,
-  setCategoryFilter,
   sortBy,
   setSortBy,
   priceRange,
@@ -119,48 +111,7 @@ export function FilterSidebar({
           </CardHeader>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <CardContent className="pt-0 px-3">
-            <div className="space-y-2 max-h-60 overflow-y-auto">
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="all-categories"
-                  checked={categoryFilter === "all"}
-                  onCheckedChange={() => setCategoryFilter("all")}
-                />
-                <Label
-                  htmlFor="all-categories"
-                  className="text-sm font-normal cursor-pointer"
-                >
-                  Todas las categorías
-                </Label>
-              </div>
-
-              {categoriesLoading ? (
-                <div className="text-sm text-muted-foreground">
-                  Cargando categorías...
-                </div>
-              ) : (
-                categories.map((category: any) => (
-                  <div
-                    key={category.slug}
-                    className="flex items-center space-x-2"
-                  >
-                    <Checkbox
-                      id={category.slug}
-                      checked={categoryFilter === category.name}
-                      onCheckedChange={() => setCategoryFilter(category.name)}
-                    />
-                    <Label
-                      htmlFor={category.slug}
-                      className="text-sm font-normal cursor-pointer flex-1"
-                    >
-                      {category.name}
-                    </Label>
-                  </div>
-                ))
-              )}
-            </div>
-          </CardContent>
+    
         </CollapsibleContent>
       </Collapsible>
 

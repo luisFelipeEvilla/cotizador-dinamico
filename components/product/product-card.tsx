@@ -13,14 +13,12 @@ import { CLOUD_FRONT_DOMAIN } from "@/lib/config";
 
 interface ProductCardProps {
   product: Product;
-  getCategoryLabel: (category: string) => string;
   showQuickAdd?: boolean;
   viewMode?: "grid" | "list";
 }
 
 export function ProductCard({
   product,
-  getCategoryLabel,
   showQuickAdd = true,
   viewMode = "grid",
 }: ProductCardProps) {
@@ -99,7 +97,7 @@ export function ProductCard({
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary" className="text-xs">
-                    {getCategoryLabel(product.category)}
+                    {product.category}
                   </Badge>
                   {product.brand && (
                     <Badge variant="outline" className="text-xs">
@@ -190,7 +188,7 @@ export function ProductCard({
         <CardContent className="p-3 space-y-2">
           <div className="space-y-1">
             <Badge variant="secondary" className="text-xs">
-              {getCategoryLabel(product.category)}
+              {product.category}
             </Badge>
             <h3 className="font-semibold text-sm line-clamp-2">
               {product.name}

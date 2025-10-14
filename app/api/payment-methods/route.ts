@@ -1,69 +1,59 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import connectDB from '@/lib/mongodb';
-import PaymentMethod from '@/models/PaymentMethod';
-import { paymentMethodSchema } from '@/lib/schemas';
+import { NextRequest, NextResponse } from 'next/server'
+import { PaymentMethodRepository } from '@/lib/repositories/PaymentMethodRepository'
 
-// GET /api/payment-methods - Obtener todos los métodos de pago
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
+    const paymentMethodRepository = new PaymentMethodRepository()
+    const paymentMethods = await paymentMethodRepository.findAll()
     
-    // Para usuarios no autenticados, solo devolver métodos activos
-    const isAdmin = session?.user?.role === 'admin';
-    
-    await connectDB();
-    
-    const query = isAdmin ? {} : { isActive: true };
-    const paymentMethods = await PaymentMethod.find(query)
-      .sort({ sortOrder: 1, createdAt: 1 })
-      .lean();
-
-    return NextResponse.json(paymentMethods);
+    return NextResponse.json({ paymentMethods })
   } catch (error) {
-    console.error('Error fetching payment methods:', error);
+    console.error('Error fetching payment methods:', error)
     return NextResponse.json(
-      { error: 'Error interno del servidor' },
+      { error: 'Failed to fetch payment methods' },
       { status: 500 }
-    );
+    )
   }
 }
 
-// POST /api/payment-methods - Crear nuevo método de pago
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const body = await request.json()
+    const { name, type, displayName, icon, requiresProof, sortOrder } = body
     
-    if (!session || session.user.role !== 'admin') {
+    // Validate required fields
+    if (!name || !type || !displayName || !icon) {
       return NextResponse.json(
-        { error: 'No autorizado' },
-        { status: 401 }
-      );
-    }
-
-    const body = await request.json();
-    const validatedData = paymentMethodSchema.parse(body);
-
-    await connectDB();
-    
-    const paymentMethod = new PaymentMethod(validatedData);
-    await paymentMethod.save();
-
-    return NextResponse.json(paymentMethod, { status: 201 });
-  } catch (error) {
-    console.error('Error creating payment method:', error);
-    
-    if (error instanceof Error && error.name === 'ValidationError') {
-      return NextResponse.json(
-        { error: 'Datos de validación incorrectos' },
+        { error: 'Name, type, displayName, and icon are required' },
         { status: 400 }
-      );
+      )
     }
     
+    // Validate type enum
+    const validTypes = ['webpay', 'transfer', 'check']
+    if (!validTypes.includes(type)) {
+      return NextResponse.json(
+        { error: 'Type must be one of: webpay, transfer, check' },
+        { status: 400 }
+      )
+    }
+    
+    const paymentMethodRepository = new PaymentMethodRepository()
+    const paymentMethod = await paymentMethodRepository.create({
+      name,
+      type,
+      displayName,
+      icon,
+      requiresProof: requiresProof || false,
+      sortOrder: sortOrder || 0,
+    })
+    
+    return NextResponse.json({ paymentMethod }, { status: 201 })
+  } catch (error) {
+    console.error('Error creating payment method:', error)
     return NextResponse.json(
-      { error: 'Error interno del servidor' },
+      { error: 'Failed to create payment method' },
       { status: 500 }
-    );
+    )
   }
 }

@@ -31,12 +31,6 @@ export function DynamicCustomizationForm({
 
   useEffect(() => {
     // Filtrar configuraciones que aplican a los productos seleccionados
-
-    console.log("configs", configs);
-    console.log("productIds", productIds);
-    console.log("productIds type:", typeof productIds);
-    console.log("productIds length:", productIds?.length);
-    console.log("productIds content:", JSON.stringify(productIds));
     
     // Filtrar valores undefined del array
     const validProductIds = productIds.filter(id => id !== undefined && id !== null);

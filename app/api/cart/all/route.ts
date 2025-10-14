@@ -1,35 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import connectToDatabase from '@/lib/mongodb';
-import Cart from '@/models/Cart';
+import { db, carts } from '@/lib/db';
+import { desc } from 'drizzle-orm';
 
 // GET - Obtener todos los carritos (cotizaciones)
 export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
-    
-    // if (!session?.user?.id) {
-    //   return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-    // }
-
-    await connectToDatabase();
-    
     // Obtener todos los carritos con información básica
-    const carts = await Cart.find({})
-      .select('_id userId totalItems totalPrice createdAt updatedAt')
-      .sort({ updatedAt: -1 }); // Más recientes primero
+    const cartsData = await db.select({
+      id: carts.id,
+      totalItems: carts.totalItems,
+      totalPrice: carts.totalPrice,
+      createdAt: carts.createdAt,
+      updatedAt: carts.updatedAt,
+    }).from(carts).orderBy(desc(carts.updatedAt));
 
     // Formatear la respuesta para mostrar información de cotización
-    const quotes = carts.map(cart => ({
-      id: cart._id.toString(),
-      userId: cart.userId,
+    const quotes = cartsData.map(cart => ({
+      id: cart.id,
       totalItems: cart.totalItems,
-      totalPrice: cart.totalPrice,
+      totalPrice: parseFloat(cart.totalPrice),
       createdAt: cart.createdAt,
       updatedAt: cart.updatedAt,
       // Información adicional para la UI
-      displayName: `Cotización #${cart._id.toString().slice(-6)}`,
+      displayName: `Cotización #${cart.id.slice(-6)}`,
       lastUpdated: cart.updatedAt.toLocaleDateString('es-ES', {
         year: 'numeric',
         month: 'short',

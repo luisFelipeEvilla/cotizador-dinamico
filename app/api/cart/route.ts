@@ -1,38 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import connectToDatabase from '@/lib/mongodb';
-import Cart, { ICartItem } from '@/models/Cart';
-import { CartItem } from '@/lib/types';
+import { db, carts, CartItem } from '@/lib/db';
+import { eq } from 'drizzle-orm';
 
 // GET - Obtener carrito del usuario
 export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
+    //Buscar carrito existente
+    let cart = await db.select().from(carts).limit(1);
     
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-    }
-
-    await connectToDatabase();
-    
-    let cart = await Cart.findOne({ userId: session.user.id });
-    
-    if (!cart) {
+    if (cart.length === 0) {
       // Crear carrito vacío si no existe
-      cart = new Cart({
-        userId: session.user.id,
+      const newCart = await db.insert(carts).values({
         items: [],
         totalItems: 0,
-        totalPrice: 0,
-      });
-      await cart.save();
+        totalPrice: '0',
+      }).returning();
+      
+      cart = newCart;
     }
 
+    const cartData = cart[0];
+
     return NextResponse.json({
-      items: cart.items,
-      totalItems: cart.totalItems,
-      totalPrice: cart.totalPrice,
+      items: cartData.items,
+      totalItems: cartData.totalItems,
+      totalPrice: parseFloat(cartData.totalPrice),
     });
   } catch (error) {
     console.error('Error al obtener carrito:', error);
@@ -46,12 +39,7 @@ export async function GET() {
 // POST - Agregar item al carrito
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
     
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-    }
-
     const body = await request.json();
     const { productId, name, sku, size, color, price, quantity, imageUrl, maxStock } = body;
 
@@ -62,32 +50,41 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await connectToDatabase();
+    // Buscar carrito existente
+    let cart = await db.select().from(carts).limit(1);
     
-    let cart = await Cart.findOne({ userId: session.user.id });
-    
-    if (!cart) {
-      cart = new Cart({
-        userId: session.user.id,
+    if (cart.length === 0) {
+      // Crear carrito vacío si no existe
+      const newCart = await db.insert(carts).values({
         items: [],
         totalItems: 0,
-        totalPrice: 0,
-      });
+        totalPrice: '0',
+      }).returning();
+      cart = newCart;
     }
 
+    const cartData = cart[0];
+    const currentItems = cartData.items || [];
+
     // Buscar si el item ya existe
-    const existingItemIndex = cart.items.findIndex(
-      (item: ICartItem) => item.productId === productId
+    const existingItemIndex = currentItems.findIndex(
+      (item: CartItem) => item.productId === productId
     );
+
+    let updatedItems: CartItem[];
 
     if (existingItemIndex > -1) {
       // Actualizar cantidad si ya existe
-      const existingItem = cart.items[existingItemIndex];
+      updatedItems = [...currentItems];
+      const existingItem = updatedItems[existingItemIndex];
       const newQuantity = Math.min(existingItem.quantity + quantity, maxStock);
-      cart.items[existingItemIndex].quantity = newQuantity;
+      updatedItems[existingItemIndex] = {
+        ...existingItem,
+        quantity: newQuantity,
+      };
     } else {
       // Agregar nuevo item con ID único
-      const newItem = {
+      const newItem: CartItem = {
         id: `${productId}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         productId,
         name,
@@ -99,15 +96,27 @@ export async function POST(request: NextRequest) {
         imageUrl,
         maxStock,
       };
-      cart.items.push(newItem);
+      updatedItems = [...currentItems, newItem];
     }
 
-    await cart.save();
+    // Calcular totales
+    const totalItems = updatedItems.reduce((sum, item) => sum + item.quantity, 0);
+    const totalPrice = updatedItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+    // Actualizar carrito
+    const updatedCart = await db.update(carts)
+      .set({
+        items: updatedItems,
+        totalItems,
+        totalPrice: totalPrice.toString(),
+        updatedAt: new Date(),
+      })
+      .returning();
 
     return NextResponse.json({
-      items: cart.items,
-      totalItems: cart.totalItems,
-      totalPrice: cart.totalPrice,
+      items: updatedCart[0].items,
+      totalItems: updatedCart[0].totalItems,
+      totalPrice: parseFloat(updatedCart[0].totalPrice),
     });
   } catch (error) {
     console.error('Error al agregar item al carrito:', error);
@@ -121,11 +130,6 @@ export async function POST(request: NextRequest) {
 // PUT - Actualizar carrito completo
 export async function PUT(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-    }
 
     const body = await request.json();
     const { items } = body;
@@ -137,27 +141,43 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    await connectToDatabase();
+    // Calcular totales
+    const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
+    const totalPrice = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+    // Buscar carrito existente
+    let cart = await db.select().from(carts).limit(1);
     
-    let cart = await Cart.findOne({ userId: session.user.id });
-    
-    if (!cart) {
-      cart = new Cart({
-        userId: session.user.id,
-        items: [],
-        totalItems: 0,
-        totalPrice: 0,
+    if (cart.length === 0) {
+      // Crear carrito si no existe
+      const newCart = await db.insert(carts).values({
+        items,
+        totalItems,
+        totalPrice: totalPrice.toString(),
+      }).returning();
+      
+      return NextResponse.json({
+        items: newCart[0].items,
+        totalItems: newCart[0].totalItems,
+        totalPrice: parseFloat(newCart[0].totalPrice),
+      });
+    } else {
+      // Actualizar carrito existente
+      const updatedCart = await db.update(carts)
+        .set({
+          items,
+          totalItems,
+          totalPrice: totalPrice.toString(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      return NextResponse.json({
+        items: updatedCart[0].items,
+        totalItems: updatedCart[0].totalItems,
+        totalPrice: parseFloat(updatedCart[0].totalPrice),
       });
     }
-
-    cart.items = items;
-    await cart.save();
-
-    return NextResponse.json({
-      items: cart.items,
-      totalItems: cart.totalItems,
-      totalPrice: cart.totalPrice,
-    });
   } catch (error) {
     console.error('Error al actualizar carrito:', error);
     return NextResponse.json(
@@ -170,25 +190,40 @@ export async function PUT(request: NextRequest) {
 // DELETE - Limpiar carrito
 export async function DELETE() {
   try {
-    const session = await getServerSession(authOptions);
+
+    // Buscar carrito existente
+    let cart = await db.select().from(carts).limit(1);
     
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+    if (cart.length === 0) {
+      // Crear carrito vacío si no existe
+      const newCart = await db.insert(carts).values({
+        items: [],
+        totalItems: 0,
+        totalPrice: '0',
+      }).returning();
+      
+      return NextResponse.json({
+        items: newCart[0].items,
+        totalItems: newCart[0].totalItems,
+        totalPrice: parseFloat(newCart[0].totalPrice),
+      });
+    } else {
+      // Limpiar carrito existente
+      const updatedCart = await db.update(carts)
+        .set({
+          items: [],
+          totalItems: 0,
+          totalPrice: '0',
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      return NextResponse.json({
+        items: updatedCart[0].items,
+        totalItems: updatedCart[0].totalItems,
+        totalPrice: parseFloat(updatedCart[0].totalPrice),
+      });
     }
-
-    await connectToDatabase();
-    
-    await Cart.findOneAndUpdate(
-      { userId: session.user.id },
-      { items: [], totalItems: 0, totalPrice: 0 },
-      { upsert: true }
-    );
-
-    return NextResponse.json({
-      items: [],
-      totalItems: 0,
-      totalPrice: 0,
-    });
   } catch (error) {
     console.error('Error al limpiar carrito:', error);
     return NextResponse.json(
