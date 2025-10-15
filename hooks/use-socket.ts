@@ -3,14 +3,10 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Socket } from 'socket.io-client';
 import SocketSingleton from '@/lib/socket-singleton';
-
+import { Cart } from '@/lib/types';
 interface CartUpdateEvent {
   cartId: string;
-  userId?: string;
-  items: any[];
-  totalItems: number;
-  totalPrice: number;
-  updatedAt: string;
+  cart: Cart;
 }
 
 interface UseSocketReturn {
