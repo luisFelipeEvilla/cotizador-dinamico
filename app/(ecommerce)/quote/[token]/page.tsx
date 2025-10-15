@@ -32,7 +32,7 @@ export default function QuotePage() {
       id: "payment" as AppState,
       name: "Pago",
       description: "Selecciona método de pago",
-      component: <PaymentMethodSelection onSelectMethod={() => {}} />,
+      component: <PaymentMethodSelection />,
     },
   ];
 
@@ -51,7 +51,7 @@ function Navigation({ steps }: { steps: Step[] }) {
     <div className="space-y-4">
       <SimpleNavigation
         steps={steps}
-        currentStepId={steps[currentStep].id}
+        currentStep={steps[currentStep].id}
         onNavigate={(step) =>
           setCurrentStep(steps.findIndex((s) => s.id === step))
         }

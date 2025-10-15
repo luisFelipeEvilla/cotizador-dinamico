@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { CartItem } from '@/lib/types';
-import { CartAPI } from '@/lib/cart-api';
 
 interface CartState {
   items: CartItem[];
@@ -13,13 +12,16 @@ interface CartState {
 }
 
 interface CartActions {
-  addItem: (item: Omit<CartItem, 'id'>) => Promise<void>;
-  removeItem: (productId: string) => Promise<void>;
-  updateQuantity: (productId: string, quantity: number) => Promise<void>;
-  clearCart: () => Promise<void>;
-  getItemQuantity: (productId: string) => number;
-  loadCart: () => Promise<void>;
+  // Acciones puras de estado (sin lógica de API)
+  setItems: (items: CartItem[]) => void;
+  setTotalItems: (totalItems: number) => void;
+  setTotalPrice: (totalPrice: number) => void;
+  setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
+  setInitialized: (initialized: boolean) => void;
+  getItemQuantity: (productId: string) => number;
+  clearCart: () => void;
+  reset: () => void;
 }
 
 type CartStore = CartState & CartActions;
@@ -35,85 +37,29 @@ const useCartStore = create<CartStore>()(
       error: null,
       isInitialized: false,
 
-      // Acciones
-      addItem: async (newItem) => {
-        set({ isLoading: true, error: null });
-        
-        try {
-          const cart = await CartAPI.addItem(newItem);
-          set({
-            items: cart.items,
-            totalItems: cart.totalItems,
-            totalPrice: cart.totalPrice,
-            isLoading: false,
-          });
-        } catch (error) {
-          set({
-            error: error instanceof Error ? error.message : 'Error al agregar item',
-            isLoading: false,
-          });
-          throw error;
-        }
+      // Acciones puras de estado
+      setItems: (items) => {
+        set({ items });
       },
 
-      removeItem: async (productId) => {
-        set({ isLoading: true, error: null });
-        
-        try {
-          const cart = await CartAPI.removeItem(productId);
-          set({
-            items: cart.items,
-            totalItems: cart.totalItems,
-            totalPrice: cart.totalPrice,
-            isLoading: false,
-          });
-        } catch (error) {
-          set({
-            error: error instanceof Error ? error.message : 'Error al eliminar item',
-            isLoading: false,
-          });
-          throw error;
-        }
+      setTotalItems: (totalItems) => {
+        set({ totalItems });
       },
 
-      updateQuantity: async (productId, quantity) => {
-        set({ isLoading: true, error: null });
-        
-        try {
-          const cart = await CartAPI.updateItem(productId, quantity);
-          set({
-            items: cart.items,
-            totalItems: cart.totalItems,
-            totalPrice: cart.totalPrice,
-            isLoading: false,
-          });
-        } catch (error) {
-          set({
-            error: error instanceof Error ? error.message : 'Error al actualizar cantidad',
-            isLoading: false,
-          });
-          throw error;
-        }
+      setTotalPrice: (totalPrice) => {
+        set({ totalPrice });
       },
 
-      clearCart: async () => {
-        set({ isLoading: true, error: null });
-        
-        try {
-          const cart = await CartAPI.clearCart();
-          set({
-            items: cart.items,
-            totalItems: cart.totalItems,
-            totalPrice: cart.totalPrice,
-            isLoading: false,
-          });
-        } catch (error) {
-          set({
-            error: error instanceof Error ? error.message : 'Error al limpiar carrito',
-            isLoading: false,
-          });
-          throw error;
-        }
+      setLoading: (isLoading) => {
+        set({ isLoading });
+      },
+
+      setError: (error) => {
+        set({ error });
+      },
+
+      setInitialized: (isInitialized) => {
+        set({ isInitialized });
       },
 
       getItemQuantity: (productId) => {
@@ -124,30 +70,24 @@ const useCartStore = create<CartStore>()(
         return item ? item.quantity : 0;
       },
 
-      loadCart: async () => {
-        set({ isLoading: true, error: null });
-        
-        try {
-          const cart = await CartAPI.getCart();
-
-          set({
-            items: cart.items,
-            totalItems: cart.totalItems,
-            totalPrice: cart.totalPrice,
-            isLoading: false,
-            isInitialized: true,
-          });
-        } catch (error) {
-          set({
-            error: error instanceof Error ? error.message : 'Error al cargar carrito',
-            isLoading: false,
-            isInitialized: true,
-          });
-        }
+      clearCart: () => {
+        set({
+          items: [],
+          totalItems: 0,
+          totalPrice: 0,
+          error: null,
+        });
       },
 
-      setError: (error) => {
-        set({ error });
+      reset: () => {
+        set({
+          items: [],
+          totalItems: 0,
+          totalPrice: 0,
+          isLoading: false,
+          error: null,
+          isInitialized: false,
+        });
       },
     }),
     {

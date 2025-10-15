@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { cotizadorClient } from "@/services/api.service";
 
 interface PaymentMethod {
-  _id: string;
+  id: string;
   name: string;
   type: "webpay" | "transfer" | "check";
   displayName: string;
