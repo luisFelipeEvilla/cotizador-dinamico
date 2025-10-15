@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
+import { cotizadorClient } from "@/services/api.service";
 
 interface PaymentMethod {
   _id: string;
   name: string;
-  type: 'webpay' | 'transfer' | 'check';
+  type: "webpay" | "transfer" | "check";
   displayName: string;
   icon: string;
   isActive: boolean;
@@ -26,18 +27,13 @@ export function usePaymentMethods() {
     try {
       setLoading(true);
       setError(null);
-      
-      const response = await fetch('/api/payment-methods');
-      
-      if (!response.ok) {
-        throw new Error('Error al cargar los métodos de pago');
-      }
-      
-      const data = await response.json();
+
+      const response = await cotizadorClient.get("/payment-methods");
+      const data = await response.data;
       setPaymentMethods(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error desconocido');
-      console.error('Error fetching payment methods:', err);
+      setError(err instanceof Error ? err.message : "Error desconocido");
+      console.error("Error fetching payment methods:", err);
     } finally {
       setLoading(false);
     }

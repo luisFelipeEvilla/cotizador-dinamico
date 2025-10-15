@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useCartWebSocket } from "@/hooks/use-cart-websocket";
 import { CartWebSocketStatus } from "@/components/cart/cart-websocket-status";
-import { QuoteDetails } from "./quote-details";
+import { QuoteTable } from "./quote-table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,7 +40,6 @@ export function QuoteWithWebSocket({
       // El carrito ya viene con todos los datos completos desde la API
       const standardCart: Cart = {
         id: cart.id,
-        userId: cart.userId || "unknown",
         items: cart.items,
         totalItems: cart.totalItems,
         totalPrice: cart.totalPrice,
@@ -142,7 +141,7 @@ export function QuoteWithWebSocket({
               Carrito #{cart.id.slice(-8)}
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              Cliente: {cart.userId || "Cliente"}
+              {/* Cliente: {cart.userId || "Cliente"} */}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -155,7 +154,7 @@ export function QuoteWithWebSocket({
         </div>
       </CardHeader>
       <CardContent>
-        <QuoteDetails
+        <QuoteTable
           items={cart.items.map((item) => ({
             id: item.id,
             sku: item.sku,

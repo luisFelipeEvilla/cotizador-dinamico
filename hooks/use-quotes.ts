@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
+import { CartAPI } from '@/lib/cart-api';
 
 interface QuoteSummary {
   id: string;
-  userId: string;
   totalItems: number;
   totalPrice: number;
   createdAt: string;
@@ -28,17 +28,8 @@ export function useQuotes(): UseQuotesReturn {
       setIsLoading(true);
       setError(null);
       
-      const response = await fetch('/api/cart/all');
-      
-      if (!response.ok) {
-        if (response.status === 401) {
-          throw new Error('No autorizado');
-        }
-        throw new Error('Error al obtener cotizaciones');
-      }
-      
-      const data = await response.json();
-      setQuotes(data.quotes || []);
+      const data = await CartAPI.getAllCarts();
+      setQuotes(data || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
       setQuotes([]);

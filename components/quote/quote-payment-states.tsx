@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, Download, Clock } from "lucide-react";
-import { QuoteDetails } from "@/components/quote/quote-details";
+import { QuoteTable } from "@/components/quote/quote-table";
 import { FinalCustomizationDetails } from "@/components/final-customization-details";
 import { SatisfactionSurvey } from "@/components/satisfaction-survey";
 import type { CartItem, CustomizationGroup } from "@/lib/types";
@@ -35,7 +35,7 @@ export function QuotePaymentStates({
           Total a Pagar: ${total.toLocaleString("es-CL")}
         </p>
         <div className="mt-6">
-          <QuoteDetails items={items} isEditing={true} />
+          <QuoteTable items={items} isEditing={true} />
         </div>
       </div>
     );
@@ -72,7 +72,7 @@ export function QuotePaymentStates({
           <h3 className="text-xl font-semibold text-center mb-4">
             Detalle de Productos y Precios
           </h3>
-          <QuoteDetails items={items} isEditing={false} />
+          <QuoteTable items={items} isEditing={false} />
         </div>
         <SatisfactionSurvey />
       </div>

@@ -37,6 +37,8 @@ export function QuotesList() {
     );
   }
 
+  console.log(quotes);
+
   if (quotes.length === 0) {
     return (
       <Card className="w-full">

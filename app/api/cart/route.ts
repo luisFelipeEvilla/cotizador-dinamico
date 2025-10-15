@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
 import { db, carts, CartItem } from '@/lib/db';
-import { eq } from 'drizzle-orm';
 
 // GET - Obtener carrito del usuario
 export async function GET() {

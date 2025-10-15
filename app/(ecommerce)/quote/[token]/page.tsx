@@ -1,103 +1,78 @@
 "use client";
 
-import { Suspense } from "react";
-import { useQuotePageState } from "@/hooks/use-quote-page-state";
-import { QuoteLoadingState } from "@/components/quote/quote-loading-state";
-import { QuoteMainContent } from "@/components/quote/quote-main-content";
-import { QuoteLayout } from "@/components/quote/quote-layout";
-import { useIsMobile } from "@/hooks/use-is-mobile";
+import { Suspense, useState } from "react";
+import { SimpleNavigation } from "@/components/quote/simple-navigation";
+// import { QuoteSimple } from "@/components/quote/quote-simple";
+// import { QuotePaymentStates } from "@/components/quote/quote-payment-states";
+import { AppState } from "@/lib/quote-types";
+import QuoteDetails from "@/components/quote/quote-details";
+import { useParams } from "next/navigation";
+import { PaymentMethodSelection } from "@/components/payment-method-selection";
 
+// Definir los steps de navegación
+type Step = {
+  id: AppState;
+  name: string;
+  description: string;
+  component: React.ReactNode;
+};
 
-function QuotePageContent() {
-  const isMobile = useIsMobile();
-  const {
-    // State
-    appState,
-    setAppState,
-    isEditing,
-    setIsEditing,
-    customizationGroups,
-    selectedProductIds,
-    token,
-    cart,
-    cartLoading,
-    cartError,
-    total,
-    quoteForAssistant,
-    groupedProductIds,
-    unGroupedItems,
-    
-    // Actions
-    setCart,
-    goToPayment,
-    handleTransferConfirmation,
-    handleProductSelection,
-    handleStartConfiguration,
-    handleSaveDynamicGroup,
-    handleEditGroup,
-    handleNavigate,
-    
-    // Computed
-    canGoBack,
-    canGoForward,
-  } = useQuotePageState();
+export default function QuotePage() {
+  const params = useParams();
+  const token = params.token as string;
 
-  // Show loading or error states
-  if (cartLoading || cartError || !cart) {
-    return <QuoteLoadingState isLoading={cartLoading} error={cartError} />;
-  }
+  const navigationSteps = [
+    {
+      id: "viewing" as AppState,
+      name: "Revisar",
+      description: "Revisa los productos y precios",
+      component: <QuoteDetails token={token} />,
+    },
+    {
+      id: "payment" as AppState,
+      name: "Pago",
+      description: "Selecciona método de pago",
+      component: <PaymentMethodSelection onSelectMethod={() => {}} />,
+    },
+  ];
 
   return (
-    <div className="md:grid md:grid-cols-[1fr_400px] md:gap-8 min-h-screen bg-muted/40 md:p-4 md:sm:p-8">
-      <main className="flex flex-col gap-2 pb-24 md:pb-0">
-        <QuoteMainContent
-          appState={appState}
-          isEditing={isEditing}
-          cart={cart}
-          total={total}
-          customizationGroups={customizationGroups}
-          selectedProductIds={selectedProductIds}
-          groupedProductIds={groupedProductIds}
-          unGroupedItems={unGroupedItems}
-          canGoBack={canGoBack}
-          canGoForward={canGoForward}
-          onNavigate={handleNavigate}
-          onProductSelection={handleProductSelection}
-          onStartConfiguration={handleStartConfiguration}
-          onSetAppState={setAppState}
-          onSetIsEditing={setIsEditing}
-          onSaveDynamicGroup={handleSaveDynamicGroup}
-          onEditGroup={handleEditGroup}
-          onSelectPaymentMethod={(methodType, proofFile) => {
-            if (methodType === "webpay") {
-              goToPayment();
-            } else if (methodType === "transfer" || methodType === "check") {
-              handleTransferConfirmation();
-            }
-          }}
-          onGoToPayment={goToPayment}
-          onTransferConfirmation={handleTransferConfirmation}
-          onCartUpdate={setCart}
-          token={token}
-          isMobile={isMobile}
-        />
-      </main>
-      <QuoteLayout
-        appState={appState}
-        isEditing={isEditing}
-        total={total}
-        quoteForAssistant={quoteForAssistant}
-        onSetAppState={setAppState}
-        onSetIsEditing={setIsEditing}
-      />
-    </div>
+    <Suspense fallback={<div>Cargando cotización...</div>}>
+      <div className="p-4">
+        <Navigation steps={navigationSteps} />
+      </div>
+    </Suspense>
   );
 }
 
-export default function QuotePage() {
+function Navigation({ steps }: { steps: Step[] }) {
+  const [currentStep, setCurrentStep] = useState(0);
   return (
-    <Suspense fallback={<div>Cargando cotización...</div>}>
-      <QuotePageContent />
-    </Suspense>
+    <div className="space-y-4">
+      <SimpleNavigation
+        steps={steps}
+        currentStepId={steps[currentStep].id}
+        onNavigate={(step) =>
+          setCurrentStep(steps.findIndex((s) => s.id === step))
+        }
+      />
+
+      <div>{steps[currentStep].component}</div>
+
+      <div className="flex justify-between border p-4 rounded-md">
+        <button
+          onClick={() => setCurrentStep(currentStep - 1)}
+          className="border py-2 px-4 rounded-md bg-red-500 text-white"
+        >
+          Anterior
+        </button>
+        <button
+          onClick={() => setCurrentStep(currentStep + 1)}
+          className="border py-2 px-4 rounded-md bg-blue-500 text-white"
+        >
+          Siguiente
+        </button>
+      </div>
+    </div>
   );
 }

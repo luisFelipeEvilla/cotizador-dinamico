@@ -1,4 +1,5 @@
 import { io, Socket } from 'socket.io-client';
+import { COTIZADOR_WS_URL } from '@/config';
 
 class SocketSingleton {
   private static instance: SocketSingleton;
@@ -23,10 +24,7 @@ class SocketSingleton {
       throw new Error('Socket can only be initialized on the client side');
     }
 
-    this.socket = io(process.env.NODE_ENV === 'production' 
-      ? process.env.NEXT_PUBLIC_SOCKET_URL || window.location.origin
-      : 'http://localhost:3000', {
-      path: '/api/socket',
+    this.socket = io(`${COTIZADOR_WS_URL}/carts`, {
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionDelay: 1000,
@@ -36,12 +34,12 @@ class SocketSingleton {
     });
 
     this.socket.on('connect', () => {
-      console.log('Conectado al servidor WebSocket');
+      console.log('Conectado al servidor WebSocket de carritos');
       this.isConnected = true;
     });
 
     this.socket.on('disconnect', () => {
-      console.log('Desconectado del servidor WebSocket');
+      console.log('Desconectado del servidor WebSocket de carritos');
       this.isConnected = false;
     });
 
@@ -71,25 +69,25 @@ class SocketSingleton {
 
   public joinCart(cartId: string): void {
     if (this.socket) {
-      this.socket.emit('join-cart', cartId);
+      this.socket.emit('join_cart', { cartId });
     }
   }
 
   public leaveCart(cartId: string): void {
     if (this.socket) {
-      this.socket.emit('leave-cart', cartId);
+      this.socket.emit('leave_cart', { cartId });
     }
   }
 
   public onCartUpdate(callback: (data: any) => void): void {
     if (this.socket) {
-      this.socket.on('cart-updated', callback);
+      this.socket.on('cart_updated', callback);
     }
   }
 
   public offCartUpdate(callback: (data: any) => void): void {
     if (this.socket) {
-      this.socket.off('cart-updated', callback);
+      this.socket.off('cart_updated', callback);
     }
   }
 }

@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Copy, ExternalLink, Check } from "lucide-react";
 import { useCart } from "@/hooks/use-cart";
+import { CartAPI } from "@/lib/cart-api";
 
 interface GenerateQuoteLinkProps {
   onQuoteGenerated?: (quoteUrl: string) => void;
@@ -25,23 +26,8 @@ export function GenerateQuoteLink({ onQuoteGenerated }: GenerateQuoteLinkProps) 
     }
 
     try {
-      // Crear un carrito temporal para la cotización
-      const response = await fetch('/api/cart', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          items: items,
-          isQuote: true, // Marcar como cotización
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Error al crear la cotización');
-      }
-
-      const cartData = await response.json();
+      // Actualizar el carrito actual con los items para crear una cotización
+      const cartData = await CartAPI.updateCart(items);
       const quoteUrl = `/quote/${cartData.id}`;
       setQuoteUrl(quoteUrl);
       

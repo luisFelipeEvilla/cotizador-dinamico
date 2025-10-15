@@ -62,7 +62,6 @@ export interface CartItem {
 export interface Cart {
   _id?: string
   id?: string
-  userId: string
   items: CartItem[]
   totalItems: number
   totalPrice: number
