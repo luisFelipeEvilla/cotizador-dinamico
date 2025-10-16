@@ -2,16 +2,22 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Calculator,
   Home,
-  CreditCard, ShoppingBag
+  CreditCard,
+  ShoppingBag,
+  ChevronLeft,
+  MoreVertical,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import {
   NavigationMenuLink
 } from "@/components/ui/navigation-menu";
+import { useQuoteStore } from "@/stores/quote-store";
+import { useQuoteNavigation } from "@/providers/quote-navigation-provider";
 
 const publicNavigationItems = [
   {
@@ -73,6 +79,39 @@ const ListItem = React.forwardRef<
 ListItem.displayName = "ListItem";
 
 export function Navbar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { quote } = useQuoteStore();
+  const { currentStep, totalSteps, stepName } = useQuoteNavigation();
+
+  // Check if we're on a quote page
+  const isQuotePage = pathname?.includes("/quote/") && pathname !== "/quote";
+
+  if (isQuotePage) {
+    return (
+      <header className="sticky top-0 z-50 w-full border-b bg-white shadow-sm">
+        <div className="flex items-center justify-between p-4 max-w-md mx-auto">
+          <button
+            onClick={() => router.back()}
+            className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+          <div className="flex-1 text-center">
+            <h1 className="font-semibold text-base">
+              Cotización #{quote?.id?.slice(-6) || "------"}
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Paso {currentStep + 1} de {totalSteps}: {stepName}
+            </p>
+          </div>
+          <button className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+            <MoreVertical className="h-6 w-6" />
+          </button>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -85,8 +124,8 @@ export function Navbar() {
           <img
             src="/logo-zeroq.svg"
             alt="ZEROQ Logo"
-              className="h-12 w-auto object-contain"
-            />
+            className="h-12 w-auto object-contain"
+          />
         </Link>
       </div>
     </header>

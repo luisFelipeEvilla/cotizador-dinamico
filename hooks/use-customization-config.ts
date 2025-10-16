@@ -1,37 +1,61 @@
 import { useState, useEffect } from 'react';
-import type { ProductCustomizationConfig, CustomizationField } from '@/lib/schemas';
+import cotizadorClient from '@/services/api.service';
 
-interface CustomizationConfigWithId extends ProductCustomizationConfig {
-  _id: string;
+// Tipos basados en la API de NestJS
+export interface CustomizationGroup {
+  id: string;
+  name: string;
+  displayName: string;
+  description?: string;
+  isActive: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+  fields?: CustomizationField[];
+}
+
+export interface CustomizationField {
+  id: string;
+  groupId: string;
+  name: string;
+  displayName: string;
+  description?: string;
+  type: 'text' | 'number' | 'select' | 'checkbox' | 'textarea';
+  options?: any;
+  isRequired: boolean;
+  isActive: boolean;
+  sortOrder: number;
+  minValue?: number;
+  maxValue?: number;
+  maxLength?: number;
+  imageConstraints?: any;
+  createdAt: string;
+  updatedAt: string;
 }
 
 interface UseCustomizationConfigReturn {
-  configs: CustomizationConfigWithId[];
+  groups: CustomizationGroup[];
+  fields: CustomizationField[];
   loading: boolean;
   error: string | null;
-  createConfig: (config: Omit<ProductCustomizationConfig, '_id'>) => Promise<void>;
-  updateConfig: (id: string, config: Partial<ProductCustomizationConfig>) => Promise<void>;
-  deleteConfig: (id: string) => Promise<void>;
-  getConfigByProductId: (productId: string) => CustomizationConfigWithId | undefined;
+  fetchGroups: () => Promise<void>;
+  fetchFields: () => Promise<void>;
+  fetchActiveGroups: () => Promise<void>;
+  getFieldsByGroupId: (groupId: string) => CustomizationField[];
 }
 
 export function useCustomizationConfig(): UseCustomizationConfigReturn {
-  const [configs, setConfigs] = useState<CustomizationConfigWithId[]>([]);
+  const [groups, setGroups] = useState<CustomizationGroup[]>([]);
+  const [fields, setFields] = useState<CustomizationField[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchConfigs = async () => {
+  const fetchGroups = async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch('/api/customization-config'); 
-      
-      if (!response.ok) {
-        throw new Error('Error al cargar las configuraciones');
-      }
-      
-      const data = await response.json();
-      setConfigs(data);
+      const response = await cotizadorClient.get('/customization-groups');
+      setGroups(response.data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
     } finally {
@@ -39,87 +63,48 @@ export function useCustomizationConfig(): UseCustomizationConfigReturn {
     }
   };
 
-  const createConfig = async (config: Omit<ProductCustomizationConfig, '_id'>) => {
+  const fetchActiveGroups = async () => {
     try {
-      const response = await fetch('/api/customization-config', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(config),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Error al crear la configuración');
-      }
-
-      const newConfig = await response.json();
-      setConfigs(prev => [newConfig, ...prev]);
+      setLoading(true);
+      setError(null);
+      const response = await cotizadorClient.get('/customization-groups/active');
+      setGroups(response.data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
-      throw err;
+    } finally {
+      setLoading(false);
     }
   };
 
-  const updateConfig = async (id: string, config: Partial<ProductCustomizationConfig>) => {
+  const fetchFields = async () => {
     try {
-      const response = await fetch(`/api/customization-config/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(config),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Error al actualizar la configuración');
-      }
-
-      const updatedConfig = await response.json();
-      setConfigs(prev => 
-        prev.map(config => config._id === id ? updatedConfig : config)
-      );
+      setError(null);
+      const response = await cotizadorClient.get('/customization-fields');
+      setFields(response.data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
-      throw err;
     }
   };
 
-  const deleteConfig = async (id: string) => {
-    try {
-      const response = await fetch(`/api/customization-config/${id}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Error al eliminar la configuración');
-      }
-
-      setConfigs(prev => prev.filter(config => config._id !== id));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error desconocido');
-      throw err;
-    }
-  };
-
-  const getConfigByProductId = (productId: string): CustomizationConfigWithId | undefined => {
-    return configs.find(config => config.productId === productId);
+  const getFieldsByGroupId = (groupId: string): CustomizationField[] => {
+    return fields.filter(field => field.groupId === groupId && field.isActive);
   };
 
   useEffect(() => {
-    fetchConfigs();
+    const fetchData = async () => {
+      await Promise.all([fetchActiveGroups(), fetchFields()]);
+    };
+    fetchData();
   }, []);
 
   return {
-    configs,
+    groups,
+    fields,
     loading,
     error,
-    createConfig,
-    updateConfig,
-    deleteConfig,
-    getConfigByProductId,
+    fetchGroups,
+    fetchFields,
+    fetchActiveGroups,
+    getFieldsByGroupId,
   };
 }

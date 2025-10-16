@@ -6,6 +6,9 @@ interface QuoteState {
   quote: Cart | null;
   isLoading: boolean;
   error: string | null;
+  selectedProductIds: string[];
+  selectedCustomizationGroupIds: string[];
+  customizationValues: Record<string, any>;
 }
 
 interface QuoteActions {
@@ -13,6 +16,9 @@ interface QuoteActions {
   setQuote: (quote: Cart | null) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
+  setSelectedProductIds: (productIds: string[]) => void;
+  setSelectedCustomizationGroupIds: (groupIds: string[]) => void;
+  setCustomizationValues: (values: Record<string, any>) => void;
   clearQuote: () => void;
   reset: () => void;
 }
@@ -26,6 +32,9 @@ const useQuoteStore = create<QuoteStore>()(
       quote: null,
       isLoading: false,
       error: null,
+      selectedProductIds: [],
+      selectedCustomizationGroupIds: [],
+      customizationValues: {},
 
       // Acciones puras de estado
       setQuote: (quote) => {
@@ -40,10 +49,25 @@ const useQuoteStore = create<QuoteStore>()(
         set({ error });
       },
 
+      setSelectedProductIds: (selectedProductIds) => {
+        set({ selectedProductIds });
+      },
+
+      setSelectedCustomizationGroupIds: (selectedCustomizationGroupIds) => {
+        set({ selectedCustomizationGroupIds });
+      },
+
+      setCustomizationValues: (customizationValues) => {
+        set({ customizationValues });
+      },
+
       clearQuote: () => {
         set({
           quote: null,
           error: null,
+          selectedProductIds: [],
+          selectedCustomizationGroupIds: [],
+          customizationValues: {},
         });
       },
 
@@ -52,6 +76,9 @@ const useQuoteStore = create<QuoteStore>()(
           quote: null,
           isLoading: false,
           error: null,
+          selectedProductIds: [],
+          selectedCustomizationGroupIds: [],
+          customizationValues: {},
         });
       },
     }),
@@ -59,6 +86,9 @@ const useQuoteStore = create<QuoteStore>()(
       name: "quote-storage",
       partialize: (state) => ({
         quote: state.quote,
+        selectedProductIds: state.selectedProductIds,
+        selectedCustomizationGroupIds: state.selectedCustomizationGroupIds,
+        customizationValues: state.customizationValues,
       }),
     }
   )

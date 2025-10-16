@@ -7,6 +7,7 @@ export interface QuoteItem {
   color?: string
   quantity: number
   imageUrl?: string
+  customizationValues?: Record<string, any>
   substitutedFrom?: {
     sku: string
     name: string
@@ -57,6 +58,7 @@ export interface CartItem {
   quantity: number
   imageUrl?: string
   maxStock: number
+  customizationValues?: Record<string, any>
 }
 
 export interface Cart {
@@ -80,6 +82,7 @@ export function cartItemToQuoteItem(cartItem: CartItem): QuoteItem {
     color: cartItem.color,
     quantity: cartItem.quantity,
     imageUrl: cartItem.imageUrl,
+    customizationValues: cartItem.customizationValues,
   }
 }
 

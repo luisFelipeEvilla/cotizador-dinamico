@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../cotizador-api"
+		},
+		{
+			"path": "../ai-chat-widget"
+		}
+	],
+	"settings": {}
+}
