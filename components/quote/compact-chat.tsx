@@ -19,40 +19,43 @@ function generateUUID(): string {
   });
 }
 
-const widgetConfig: WidgetConfig = {
-  widgetId: "zeroq-widget",
-  tenantId: "zeroq",
-  conversationId: generateUUID(),
-  theme: "light",
-  colors: {
-    primary: "#667eea",
-    secondary: "#764ba2",
-    background: "#ffffff",
-    text: "#333333",
-    accent: "#4CAF50",
-  },
-  mode: "bubble",
-  position: "bottom-right",
-  size: {
-    width: "400px",
-    height: "600px",
-    minWidth: "300px",
-    minHeight: "400px",
-  },
-  welcomeMessage: "¡Hola! Soy tu asistente ZeroQ. Revisa los productos y precios de tu cotización. Puedes ajustar las tallas y cantidades directamente. Si todo está correcto, presiona 'Siguiente'. Si necesitas agregar otro producto o tienes una consulta, escríbeme aquí.",
-  placeholderText: "Escribe tu mensaje...",
-  showNotifications: true,
-  showConnectionStatus: true,
-  enableSound: true,
-  soundVolume: 0.3,
-  enableBrowserNotifications: false,
-  maxUnreadCount: 99,
-  websocketUrl: "wss://axgbm3xwxg.execute-api.us-east-2.amazonaws.com/api",
-  reconnectAttempts: 5,
-  reconnectDelay: 1000,
-};
 
-export function CompactChat() {
+
+export function CompactChat({conversationId}: {conversationId: string }) {
+
+  const widgetConfig: WidgetConfig = {
+    widgetId: "zeroq-widget",
+    tenantId: "zeroq",
+    // conversationId: generateUUID(),
+    conversationId: conversationId,
+    theme: "light",
+    colors: {
+      primary: "#667eea",
+      secondary: "#764ba2",
+      background: "#ffffff",
+      text: "#333333",
+      accent: "#4CAF50",
+    },
+    mode: "bubble",
+    position: "bottom-right",
+    size: {
+      width: "400px",
+      height: "600px",
+      minWidth: "300px",
+      minHeight: "400px",
+    },
+    welcomeMessage: "¡Hola! Soy tu asistente ZeroQ. Revisa los productos y precios de tu cotización. Puedes ajustar las tallas y cantidades directamente. Si todo está correcto, presiona 'Siguiente'. Si necesitas agregar otro producto o tienes una consulta, escríbeme aquí.",
+    placeholderText: "Escribe tu mensaje...",
+    showNotifications: true,
+    showConnectionStatus: true,
+    enableSound: true,
+    soundVolume: 0.3,
+    enableBrowserNotifications: false,
+    maxUnreadCount: 99,
+    websocketUrl: "wss://axgbm3xwxg.execute-api.us-east-2.amazonaws.com/api",
+    reconnectAttempts: 5,
+    reconnectDelay: 1000,
+  };
   // Usar singleton para evitar múltiples instancias
   const webSocketClient = useRef(WebSocketClient.getInstance(widgetConfig)).current;
   const [messages, setMessages] = useState<Message[]>([]);
@@ -172,7 +175,7 @@ export function CompactChat() {
   return (
     <Card className="w-full">
       {/* Messages Area */}
-      <ScrollArea className="h-full p-4">
+      <ScrollArea className="h-full max-h-full p-4">
         <div className="space-y-3">
           {messages.map((message) => {
             const isUser = message.from.type === "user";

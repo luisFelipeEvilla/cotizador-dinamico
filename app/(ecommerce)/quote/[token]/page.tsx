@@ -112,7 +112,7 @@ export default function QuotePage() {
               {currentStep === 1 && <PaymentMethodSelection />}
 
               {/* Compact Chat */}
-              <CompactChat />
+              <CompactChat conversationId={token} />
             </div>
 
             {/* Navigation Buttons */}
