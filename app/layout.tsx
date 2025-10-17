@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Analytics } from "@vercel/analytics/next";
-import { SessionProvider } from "@/providers/session-provider";
 import { QueryProvider } from "@/providers/query-provider";
 import "./globals.css";
 
@@ -30,10 +29,8 @@ html {
       </head>
       <body>
         <QueryProvider>
-          <SessionProvider>
-            {children}
-            <Analytics />
-          </SessionProvider>
+          {children}
+          <Analytics />
         </QueryProvider>
       </body>
     </html>
